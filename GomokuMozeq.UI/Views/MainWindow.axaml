@@ -1,0 +1,111 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GomokuMozeq.UI.ViewModels"
+        xmlns:control="using:GomokuMozeq.UI.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="GomokuMozeq.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="GomokuMozeq.UI">
+
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="*, 250">
+        <!-- The Game Area -->
+        <Grid Grid.Column="0">
+            <!-- Game board -->
+            <control:InfiniteGomokuBoard x:Name="GomokuBoardControl"
+                                         Background="Transparent"
+                                         Board="{Binding Board}"
+                                         LastAiMove="{Binding LastAiMove}"
+                                         ShowCoordinates="{Binding ShowCoordinates}"
+                                         CellClicked="OnBoardCellClicked"
+                                         ClipToBounds="True" />
+
+            <Border x:Name="ThinkingOverlay"
+                    IsVisible="{Binding IsAiThinking}"
+                    Background="#10000000"
+                    Cursor="Wait" />
+            <!-- Game-end overlay -->
+            <Border IsVisible="{Binding ShowEndOverlay}"
+                    Background="#60000000">
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="20">
+                    <TextBlock Text="{Binding EndMessage}"
+                               Foreground="White"
+                               FontSize="28"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center" />
+                    <Button Content="Play Again"
+                            Command="{Binding ResetGameCommand}"
+                            Width="140"
+                            HorizontalAlignment="Center">
+                        <Button.Classes>accent</Button.Classes>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- The Side Panel -->
+        <Border Grid.Column="1" Padding="15">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Infinite Gomoku" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
+                <Separator />
+
+                <TextBlock Text="Status" FontWeight="SemiBold" />
+                <Border CornerRadius="4" Padding="8">
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" MinHeight="40" />
+                </Border>
+
+                <Button Content="Reset Game"
+                        Command="{Binding ResetGameCommand}"
+                        HorizontalAlignment="Stretch">
+                    <Button.Classes>accent</Button.Classes>
+                </Button>
+
+                <Separator Margin="0,10" />
+
+                <TextBlock Text="UI Options" FontSize="16" FontWeight="SemiBold" />
+                <CheckBox Content="Show Coordinates" IsChecked="{Binding ShowCoordinates}" />
+
+                <Separator Margin="0,10" />
+
+                <TextBlock Text="Game Info" FontSize="16" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="You are:" />
+                    <Ellipse Width="16" Height="16" Fill="Red" VerticalAlignment="Center" />
+                    <TextBlock Text="Player X" FontWeight="Bold" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="AI is:" />
+                    <Ellipse Width="16" Height="16" Fill="Blue" VerticalAlignment="Center" />
+                    <TextBlock Text="Player O" FontWeight="Bold" />
+                </StackPanel>
+
+                <StackPanel Margin="0,20,0,0">
+                    <TextBlock Text="How to Play" FontWeight="SemiBold" />
+                    <TextBlock Text="• Click on a cell to place your piece." TextWrapping="Wrap" />
+                    <TextBlock Text="• Use Arrow Keys to move the board." TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AvaloniaProject">
+    <option name="projectPerEditor">
+      <map>
+        <entry key="GomokuMozeq.UI/App.axaml" value="GomokuMozeq.UI/GomokuMozeq.UI.csproj" />
+        <entry key="GomokuMozeq.UI/Views/BoardView.axaml" value="GomokuMozeq.UI/GomokuMozeq.UI.csproj" />
+        <entry key="GomokuMozeq.UI/Views/GomokuBoardView.axaml" value="GomokuMozeq.UI/GomokuMozeq.UI.csproj" />
+        <entry key="GomokuMozeq.UI/Views/MainWindow.axaml" value="GomokuMozeq.UI/GomokuMozeq.UI.csproj" />
+        <entry key="GomokuMozeq.Ui/App.axaml" value="GomokuMozeq.Ui/GomokuMozeq.Ui.csproj" />
+        <entry key="GomokuMozeq.Ui/Views/BoardView.axaml" value="GomokuMozeq.Ui/GomokuMozeq.Ui.csproj" />
+        <entry key="GomokuMozeq.Ui/Views/MainWindow.axaml" value="GomokuMozeq.Ui/GomokuMozeq.Ui.csproj" />
+      </map>
+    </option>
+  </component>
+</project>

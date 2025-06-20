@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GomokuMozeq.Core", "GomokuMozeq.Core\GomokuMozeq.Core.csproj", "{052DC493-4749-47C6-B329-6FBBC3647577}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GomokuMozeq.UI", "GomokuMozeq.UI\GomokuMozeq.UI.csproj", "{48313691-4E87-4683-8BB2-B442DCC6EAFB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GomokuMozeq.Cli", "GomokuMozeq.Cli\GomokuMozeq.Cli.csproj", "{F344DDDD-3360-41A8-873F-505C79878C5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GomokuMozeq.Core.Tests", "GomokuMozeq.Core.Tests\GomokuMozeq.Core.Tests.csproj", "{131E3679-83D7-47B2-911B-1C3A0C7FFE92}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{052DC493-4749-47C6-B329-6FBBC3647577}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{052DC493-4749-47C6-B329-6FBBC3647577}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{052DC493-4749-47C6-B329-6FBBC3647577}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{052DC493-4749-47C6-B329-6FBBC3647577}.Release|Any CPU.Build.0 = Release|Any CPU
+		{48313691-4E87-4683-8BB2-B442DCC6EAFB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{48313691-4E87-4683-8BB2-B442DCC6EAFB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{48313691-4E87-4683-8BB2-B442DCC6EAFB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{48313691-4E87-4683-8BB2-B442DCC6EAFB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F344DDDD-3360-41A8-873F-505C79878C5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F344DDDD-3360-41A8-873F-505C79878C5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F344DDDD-3360-41A8-873F-505C79878C5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F344DDDD-3360-41A8-873F-505C79878C5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{131E3679-83D7-47B2-911B-1C3A0C7FFE92}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{131E3679-83D7-47B2-911B-1C3A0C7FFE92}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{131E3679-83D7-47B2-911B-1C3A0C7FFE92}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{131E3679-83D7-47B2-911B-1C3A0C7FFE92}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
