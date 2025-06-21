@@ -108,7 +108,7 @@ public sealed class BoardState(Player side = Player.X)
 
     public Player GetWinner() => GetWinner(out _);
 
-    private Player GetWinner(out HashSet<BoardPoint> winCells)
+    public Player GetWinner(out HashSet<BoardPoint> winCells)
     {
         winCells = [];
 

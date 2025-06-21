@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using GomokuMozeq.Core.Models;
@@ -70,9 +72,11 @@ public class InfiniteGomokuBoard : UserControl
     private BoardPoint _viewportCenter = new(0, 0);
     private const double CellSize = 60.0;
     private readonly Pen _gridPen = new(new SolidColorBrush(Color.Parse("#555555")), 1);
+    private readonly Pen _winPen = new(new SolidColorBrush(Colors.Black), 6, lineCap: PenLineCap.Round);
     private readonly SolidColorBrush _lastMoveBrush = new(Color.Parse("#80FFD700")); // 50 % opaque gold
     private readonly SolidColorBrush _offscreenIndicatorBrush = new(Colors.OrangeRed, 0.7);
     private readonly SolidColorBrush _hoverBrush = new(Color.Parse("#40000000")); // 25 % darken
+
     private BoardPoint? _hoverCell;
 
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
@@ -83,7 +87,7 @@ public class InfiniteGomokuBoard : UserControl
         AffectsRender<InfiniteGomokuBoard>(BoardProperty, LastAiMoveProperty, ShowCoordinatesProperty);
         FocusableProperty.OverrideDefaultValue<InfiniteGomokuBoard>(true);
     }
-    
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -169,6 +173,12 @@ public class InfiniteGomokuBoard : UserControl
             context.DrawLine(_gridPen, new Point(0, i * CellSize), new Point(Bounds.Width, i * CellSize));
         }
 
+        // Winning strike
+        if (Board.GetWinner(out var winCells) is not Player.None)
+        {
+            DrawWinningStrike(context, winCells, topLeft);
+        }
+
         DrawOffscreenIndicator(context, topLeft, cols, rows);
     }
 
@@ -212,6 +222,17 @@ public class InfiniteGomokuBoard : UserControl
         }
     }
 
+    private void DrawWinningStrike(DrawingContext ctx, IReadOnlyCollection<BoardPoint> winCells, BoardPoint topLeft)
+    {
+        if (winCells.Count == 0) return;
+
+        // `winCells` is collinear, therefore taking min / max gives the two ends.
+        var start = winCells.MinBy(p => (p.X, p.Y));
+        var end = winCells.MaxBy(p => (p.X, p.Y));
+
+        ctx.DrawLine(_winPen, BoardPointToPixelCenter(start, topLeft), BoardPointToPixelCenter(end, topLeft));
+    }
+
     private static void DrawCoordinates(DrawingContext context, BoardPoint point, Rect rect)
     {
         var formattedText = new FormattedText(
@@ -245,6 +266,14 @@ public class InfiniteGomokuBoard : UserControl
         if (move.Y < topLeft.Y - rows + 1)
             context.FillRectangle(_offscreenIndicatorBrush,
                 new Rect(0, Bounds.Height - thickness, Bounds.Width, thickness));
+    }
+
+    private static Point BoardPointToPixelCenter(BoardPoint bp, BoardPoint topLeft)
+    {
+        double col = bp.X - topLeft.X;
+        double row = topLeft.Y - bp.Y;
+
+        return new Point((col + 0.5) * CellSize, (row + 0.5) * CellSize);
     }
 }
 

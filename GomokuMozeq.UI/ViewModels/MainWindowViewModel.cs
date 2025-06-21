@@ -115,6 +115,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     {
         Dispatcher.UIThread.Post(() =>
         {
+            OnPropertyChanged(nameof(Board));
             IsGameOver = true;
             IsHumanTurn = false;
             IsAiThinking = false;
