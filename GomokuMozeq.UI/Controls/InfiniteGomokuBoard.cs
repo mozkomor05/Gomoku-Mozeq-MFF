@@ -49,6 +49,12 @@ public class InfiniteGomokuBoard : UserControl
     public static readonly StyledProperty<bool> ShowCoordinatesProperty =
         AvaloniaProperty.Register<InfiniteGomokuBoard, bool>(nameof(ShowCoordinates));
 
+    public static readonly StyledProperty<int> OffsetXProperty =
+        AvaloniaProperty.Register<InfiniteGomokuBoard, int>(nameof(OffsetX), 0);
+
+    public static readonly StyledProperty<int> OffsetYProperty =
+        AvaloniaProperty.Register<InfiniteGomokuBoard, int>(nameof(OffsetY), 0);
+
     // Properties to be bound from the ViewModel
     public BoardState? Board
     {
@@ -68,8 +74,18 @@ public class InfiniteGomokuBoard : UserControl
         set => SetValue(ShowCoordinatesProperty, value);
     }
 
-    // Internal state for viewport management
-    private BoardPoint _viewportCenter = new(0, 0);
+    public int OffsetX
+    {
+        get => GetValue(OffsetXProperty);
+        set => SetValue(OffsetXProperty, value);
+    }
+
+    public int OffsetY
+    {
+        get => GetValue(OffsetYProperty);
+        set => SetValue(OffsetYProperty, value);
+    }
+
     private const double CellSize = 60.0;
     private readonly Pen _gridPen = new(new SolidColorBrush(Color.Parse("#555555")), 1);
     private readonly Pen _winPen = new(new SolidColorBrush(Colors.Black), 6, lineCap: PenLineCap.Round);
@@ -84,14 +100,18 @@ public class InfiniteGomokuBoard : UserControl
 
     static InfiniteGomokuBoard()
     {
-        AffectsRender<InfiniteGomokuBoard>(BoardProperty, LastAiMoveProperty, ShowCoordinatesProperty);
-        FocusableProperty.OverrideDefaultValue<InfiniteGomokuBoard>(true);
+        AffectsRender<InfiniteGomokuBoard>(
+            BoardProperty,
+            LastAiMoveProperty,
+            ShowCoordinatesProperty,
+            OffsetXProperty,
+            OffsetYProperty
+        );
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        Focus();
 
         var pos = e.GetPosition(this);
         var clickedPoint = PixelToBoardPoint(pos);
@@ -106,30 +126,9 @@ public class InfiniteGomokuBoard : UserControl
         UpdateCursor(e.GetPosition(this));
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        var moved = true;
-        switch (e.Key)
-        {
-            case Key.Up: _viewportCenter = _viewportCenter with { Y = _viewportCenter.Y + 1 }; break;
-            case Key.Down: _viewportCenter = _viewportCenter with { Y = _viewportCenter.Y - 1 }; break;
-            case Key.Left: _viewportCenter = _viewportCenter with { X = _viewportCenter.X - 1 }; break;
-            case Key.Right: _viewportCenter = _viewportCenter with { X = _viewportCenter.X + 1 }; break;
-            default: moved = false; break;
-        }
-
-        if (moved)
-        {
-            InvalidateVisual(); // Trigger a redraw
-            e.Handled = true;
-        }
-    }
-
     public override void Render(DrawingContext context)
     {
         if (Board is null) return;
-        Focus();
 
         var (cols, rows) = GetVisibleCellCounts();
         var topLeft = GetTopLeft(cols, rows);
@@ -189,8 +188,7 @@ public class InfiniteGomokuBoard : UserControl
         return (cols, rows);
     }
 
-    private BoardPoint GetTopLeft(int cols, int rows) =>
-        new(_viewportCenter.X - cols / 2, _viewportCenter.Y + rows / 2);
+    private BoardPoint GetTopLeft(int cols, int rows) => new(OffsetX - cols / 2, OffsetY + rows / 2);
 
     private BoardPoint PixelToBoardPoint(Point pos)
     {

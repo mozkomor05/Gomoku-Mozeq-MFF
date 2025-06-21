@@ -2,10 +2,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Reactive;
 using System.Threading.Tasks;
 using GomokuMozeq.Core;
 using GomokuMozeq.Core.Models;
 using GomokuMozeq.Core.Search;
+using ReactiveUI;
 
 namespace GomokuMozeq.UI.ViewModels;
 
@@ -32,9 +34,21 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private bool _showEndOverlay;
     [ObservableProperty] private string _endMessage = string.Empty;
 
+    [ObservableProperty] private int _boardOffsetX;
+    [ObservableProperty] private int _boardOffsetY;
+
+    public ReactiveCommand<Unit, Unit> PanLeftCommand { get; }
+    public ReactiveCommand<Unit, Unit> PanRightCommand { get; }
+    public ReactiveCommand<Unit, Unit> PanUpCommand { get; }
+    public ReactiveCommand<Unit, Unit> PanDownCommand { get; }
 
     public MainWindowViewModel(IAiEngine aiEngine) // Pass in the AI engine
     {
+        PanLeftCommand = ReactiveCommand.Create(() => { BoardOffsetX -= 1; });
+        PanRightCommand = ReactiveCommand.Create(() => { BoardOffsetX += 1; });
+        PanUpCommand = ReactiveCommand.Create(() => { BoardOffsetY += 1; });
+        PanDownCommand = ReactiveCommand.Create(() => { BoardOffsetY -= 1; });
+
         _gameController = new GameController(aiEngine);
         _gameController.MoveMade += OnMoveMade;
         _gameController.GameEnded += OnGameEnded;

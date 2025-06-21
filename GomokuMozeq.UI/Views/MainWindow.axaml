@@ -21,6 +21,13 @@
         </Style>
     </Window.Styles>
 
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Left" Command="{Binding PanLeftCommand}" />
+        <KeyBinding Gesture="Right" Command="{Binding PanRightCommand}" />
+        <KeyBinding Gesture="Up" Command="{Binding PanUpCommand}" />
+        <KeyBinding Gesture="Down" Command="{Binding PanDownCommand}" />
+    </Window.KeyBindings>
+
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -32,6 +39,8 @@
         <Grid Grid.Column="0">
             <!-- Game board -->
             <control:InfiniteGomokuBoard x:Name="GomokuBoardControl"
+                                         OffsetX="{Binding BoardOffsetX}"
+                                         OffsetY="{Binding BoardOffsetY}"
                                          Background="Transparent"
                                          Board="{Binding Board}"
                                          LastAiMove="{Binding LastAiMove}"
