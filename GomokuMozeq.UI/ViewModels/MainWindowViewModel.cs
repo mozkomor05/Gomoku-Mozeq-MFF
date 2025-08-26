@@ -41,6 +41,8 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private bool _isPlayerXActive;
     [ObservableProperty] private bool _isPlayerOActive;
 
+    private Player _nextStartingPlayer = Player.O;
+
     public ObservableCollection<string> MoveHistory { get; } = new();
 
     [RelayCommand]
@@ -140,7 +142,8 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task ResetGame()
     {
-        await _game.StopReset();
+        await _game.StopReset(_nextStartingPlayer);
+        _nextStartingPlayer = _nextStartingPlayer.Opponent();
 
         Board = _game.Board;
         MoveHistory.Clear();

@@ -87,10 +87,10 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
         _ = StartAsync();
     }
 
-    public async Task StopReset()
+    public async Task StopReset(Player startingPlayer = Player.X)
     {
         await StopAsync();
-        _board = new BoardState();
+        _board = new BoardState(startingPlayer);
     }
 
     public async ValueTask DisposeAsync()
