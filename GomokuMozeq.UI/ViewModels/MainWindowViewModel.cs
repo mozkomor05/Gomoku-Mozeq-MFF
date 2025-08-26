@@ -55,10 +55,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private void PanDown() => BoardOffsetY--;
 
     [RelayCommand]
-    private async Task TogglePlayerX() => await SwapSideAsync(Player.X);
+    private void TogglePlayerX() => IsPlayerXAi = !IsPlayerXAi;
 
     [RelayCommand]
-    private async Task TogglePlayerO() => await SwapSideAsync(Player.O);
+    private void TogglePlayerO() => IsPlayerOAi = !IsPlayerOAi;
 
     private readonly IAiEngine _aiEngine;
     private GomokuGame _game;
@@ -110,6 +110,15 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         await ApplySideChangeAsync(Player.O);
     }
 
+    async partial void OnPlayerODifficultyChanged(AiDifficulty value)
+    {
+        await ApplySideChangeAsync(Player.O);
+    }
+
+    async partial void OnPlayerXDifficultyChanged(AiDifficulty value)
+    {
+        await ApplySideChangeAsync(Player.X);
+    }
 
     [RelayCommand(CanExecute = nameof(IsHumanTurn))]
     public void HumanMove(BoardPoint p)
@@ -122,10 +131,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private async Task ResetGame()
     {
-        await _game.DisposeAsync();
-
-        _game = BuildGame();
-        _ = _game.StartAsync();
+        await _game.StopReset();
 
         Board = _game.Board;
         MoveHistory.Clear();
@@ -134,20 +140,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
         UpdateFlags();
         UpdateStatus();
-    }
-
-    private async Task SwapSideAsync(Player side)
-    {
-        if (side == Player.X)
-        {
-            IsPlayerXAi = !IsPlayerXAi;
-        }
-        else
-        {
-            IsPlayerOAi = !IsPlayerOAi;
-        }
-
-        await ApplySideChangeAsync(side);
+        
+        await Task.Delay(500);
+        _ = _game.StartAsync();
     }
 
     private async Task ApplySideChangeAsync(Player side)

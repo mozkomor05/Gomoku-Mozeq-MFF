@@ -13,7 +13,11 @@ public sealed class AiPlayer(Player side, IAiEngine engine, AiDifficulty difficu
 
     public async Task<Move> GetMoveAsync(BoardState board, CancellationToken token)
     {
+        var delayTask = Task.Delay(200, token);
         var result = await _engine.FindBestMoveAsync(board, Side, _parameters, null, token);
+        
+        await delayTask;
+        
         LastSearchStats = result.Stats;
         return result.Best!.Value;
     }

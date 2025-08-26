@@ -44,6 +44,8 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
                     SetThinking(current is AiPlayer, false);
                 }
 
+                if (_cts.IsCancellationRequested) break;
+
                 var stats = (current as AiPlayer)?.LastSearchStats;
                 Apply(mv, stats);
             }
@@ -70,7 +72,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
         ArgumentNullException.ThrowIfNull(newPlayer);
         await StopAsync();
         PlayerX = newPlayer;
-        await StartAsync();
+        _ = StartAsync();
     }
 
     public async Task SwapPlayerOAsync(IPlayer newPlayer)
@@ -78,10 +80,10 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
         ArgumentNullException.ThrowIfNull(newPlayer);
         await StopAsync();
         PlayerO = newPlayer;
-        await StartAsync();
+        _ = StartAsync();
     }
 
-    public async Task Reset()
+    public async Task StopReset()
     {
         await StopAsync();
         _board = new BoardState();
@@ -101,7 +103,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
     {
         var player = GetCurrentPlayer();
         var opponent = GetOpponentPlayer();
-
+        
         _board.Move(mv);
         opponent.OnOpponentMove(_board, mv);
 
@@ -128,17 +130,18 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
 
     private async Task StopAsync()
     {
-        _cts?.Cancel();
         if (_cts != null)
         {
-            try
-            {
-                await _loopLock.WaitAsync();
-            }
-            finally
-            {
-                _loopLock.Release();
-            }
+            await _cts.CancelAsync();
+        }
+
+        try
+        {
+            await _loopLock.WaitAsync();
+        }
+        finally
+        {
+            _loopLock.Release();
         }
     }
 }
