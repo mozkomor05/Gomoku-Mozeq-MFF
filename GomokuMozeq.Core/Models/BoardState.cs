@@ -80,9 +80,9 @@ public sealed class BoardState(Player side = Player.X)
 
     public IEnumerable<BoardPoint> VisiblePoints()
     {
-        foreach (var (key, cnt) in _visibility)
+        foreach (var key in _visibility.Keys)
         {
-            if (cnt > 0 && IsFree(key))
+            if (_visibility[key] > 0 && IsFree(key))
             {
                 yield return BoardPoint.Unpack(key);
             }
@@ -190,7 +190,6 @@ public sealed class BoardState(Player side = Player.X)
 
 public static class StackExtensions
 {
-    // According to strangers benchmark which I blindly trust: https://stackoverflow.com/questions/7391348/how-to-clone-a-stackt 
     public static Stack<T> Clone<T>(this Stack<T> original)
     {
         var arr = new T[original.Count];

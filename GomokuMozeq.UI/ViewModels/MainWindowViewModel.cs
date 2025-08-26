@@ -119,7 +119,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                 if (stats != null)
                 {
                     StatusText +=
-                        $" AI took {stats.LastIterMs:F2} ms, evaluated {stats.Nodes:N0} nodes, reached depth {stats.DepthReached}.";
+                        $" AI took {stats.LastIterMs:F2} ms, evaluated {stats.Nodes:N0} nodes, reached depth {stats.DepthReached}, {stats.NodesPerSecond:N0} nodes/sec.";
                 }
             }
         });

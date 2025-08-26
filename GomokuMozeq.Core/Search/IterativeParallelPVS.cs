@@ -40,6 +40,7 @@ public sealed class IterativeParallelPvs : IAiEngine
             var ctx = new SearchContext(root, Side, _par, _eval, _tt, cts.Token);
 
             Move? best = null;
+            var totalSw = System.Diagnostics.Stopwatch.StartNew();
 
             for (var depth = 1; depth <= _par.MaxDepth && !cts.IsCancellationRequested; depth++)
             {
@@ -50,6 +51,7 @@ public sealed class IterativeParallelPvs : IAiEngine
 
                 ctx.Stats.DepthReached = depth;
                 ctx.Stats.LastIterMs = sw.Elapsed.TotalMilliseconds;
+                ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
 
                 progress?.Report(new SearchProgress(depth,
                     ctx.Stats.LastIterMs,
@@ -57,9 +59,10 @@ public sealed class IterativeParallelPvs : IAiEngine
                     best));
 
                 if (bestScore >= BoardEvaluation.SufficientWinScore)
-                    break; // early win detected
+                    break;
             }
 
+            ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
             return new SearchResult(best, ctx.Stats);
         }, token).ConfigureAwait(false); // free UI thread
     }

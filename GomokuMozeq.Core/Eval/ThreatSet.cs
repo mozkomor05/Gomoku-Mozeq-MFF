@@ -44,8 +44,8 @@ public struct ThreatSet
     public readonly bool HasOrBetter(ThreatType threat)
         => _score >= threat.Score();
 
-    public readonly bool HasOrBetter(params ThreatType[] list)
-        => _score >= list.Sum(x => x.Score());
+    public readonly bool HasOrBetter(ThreatType t1, ThreatType t2)
+        => _score >= t1.Score() + t2.Score();
 
     public readonly bool IsWinning()
         => HasOrBetter(ThreatType.OpenThree, ThreatType.OpenThree) ||
