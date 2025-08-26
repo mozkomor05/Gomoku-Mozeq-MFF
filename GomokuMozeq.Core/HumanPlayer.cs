@@ -5,7 +5,7 @@ namespace GomokuMozeq.Core;
 
 public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
 {
-    private TaskCompletionSource<Move> _tcs = new();
+    private TaskCompletionSource<Move?> _tcs = new();
 
     public Player Side { get; } = side;
 
@@ -17,9 +17,9 @@ public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
         return true;
     }
 
-    public Task<Move> GetMoveAsync(BoardState _, CancellationToken token)
+    public Task<Move?> GetMoveAsync(BoardState _, CancellationToken token)
     {
-        _tcs = new TaskCompletionSource<Move>();
+        _tcs = new TaskCompletionSource<Move?>();
         token.Register(() => _tcs.TrySetCanceled());
         return _tcs.Task;
     }

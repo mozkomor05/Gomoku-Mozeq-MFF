@@ -34,7 +34,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
                 var current = GetCurrentPlayer();
 
                 SetThinking(current is AiPlayer, true);
-                Move mv;
+                Move? mv;
                 try
                 {
                     mv = await current.GetMoveAsync(_board, _cts.Token);
@@ -47,7 +47,11 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
                 if (_cts.IsCancellationRequested) break;
 
                 var stats = (current as AiPlayer)?.LastSearchStats;
-                Apply(mv, stats);
+                
+                if (mv == null || !_board.IsFree(mv.Value.Point))
+                    throw new InvalidOperationException("Player returned an invalid move.");
+                
+                Apply(mv.Value, stats);
             }
         }
         catch (OperationCanceledException)

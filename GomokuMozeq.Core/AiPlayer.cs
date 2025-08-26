@@ -11,7 +11,7 @@ public sealed class AiPlayer(Player side, IAiEngine engine, AiDifficulty difficu
     public Player Side { get; } = side;
     public SearchStatistics? LastSearchStats { get; private set; }
 
-    public async Task<Move> GetMoveAsync(BoardState board, CancellationToken token)
+    public async Task<Move?> GetMoveAsync(BoardState board, CancellationToken token)
     {
         var delayTask = Task.Delay(200, token);
         var result = await _engine.FindBestMoveAsync(board, Side, _parameters, null, token);
@@ -19,7 +19,7 @@ public sealed class AiPlayer(Player side, IAiEngine engine, AiDifficulty difficu
         await delayTask;
         
         LastSearchStats = result.Stats;
-        return result.Best!.Value;
+        return result.Best;
     }
 
     public void OnOpponentMove(BoardState state, Move mv) => _engine.OnMoveApplied(state, mv);

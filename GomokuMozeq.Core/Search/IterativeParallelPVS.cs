@@ -31,7 +31,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
 
                 var ctx = new SearchContext(root, side, parameters, eval, _tt, linkedCts.Token);
 
-                Move? best = null;
+                Move? lastCompletedBest = null;
                 var totalSw = Stopwatch.StartNew();
 
                 for (var depth = 1; depth <= parameters.MaxDepth && !timeoutCts.IsCancellationRequested; depth++)
@@ -39,8 +39,11 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                     var iterSw = Stopwatch.StartNew();
                     var rootSearcher = new RootSearcher(ctx, depth);
 
-                    best = rootSearcher.Search(out var bestScore);
+                    var mv = rootSearcher.Search(out var bestScore);
                     token.ThrowIfCancellationRequested();
+                    
+                    if (mv != null)
+                        lastCompletedBest = mv;
 
                     ctx.Stats.DepthReached = depth;
                     ctx.Stats.LastIterMs = iterSw.Elapsed.TotalMilliseconds;
@@ -49,7 +52,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                     progress?.Report(new SearchProgress(depth,
                         ctx.Stats.LastIterMs,
                         ctx.Stats.Nodes,
-                        best));
+                        mv));
 
                     // Early stop if a winning score is already proven
                     if (bestScore >= BoardEvaluation.SufficientWinScore)
@@ -58,7 +61,8 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                 token.ThrowIfCancellationRequested();
 
                 ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
-                return new SearchResult(best, ctx.Stats);
+                
+                return new SearchResult(lastCompletedBest, ctx.Stats);
             }, token)
             .ConfigureAwait(false); // don’t resume on UI thread
     }

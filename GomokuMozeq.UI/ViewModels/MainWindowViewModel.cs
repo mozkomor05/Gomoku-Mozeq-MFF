@@ -18,6 +18,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _showCoordinates;
     [ObservableProperty] private BoardPoint? _lastAiMove;
+    [ObservableProperty] private SearchStatistics? _lastAiStats;
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(HumanMoveCommand))]
     private bool _isHumanTurn = true;
@@ -81,11 +82,17 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             Board = e.Board;
 
             LastAiMove = e.IsAi ? e.Move.Point : null;
+            LastAiStats = e.IsAi ? e.Stats : null;
 
-            MoveHistory.Add($"{e.Move.Player.ToChar()} {e.Move.Point}");
+            var moveEntry = $"{e.Move.Player.ToChar()} {e.Move.Point}";
+            if (e.IsAi && e.Stats != null)
+            {
+                moveEntry += $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes]";
+            }
+            MoveHistory.Add(moveEntry);
 
             UpdateFlags();
-            UpdateStatus(e.IsAi ? e.Stats : null);
+            UpdateStatus();
         });
     }
 
@@ -102,11 +109,13 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
     async partial void OnIsPlayerXAiChanged(bool value)
     {
+        if (!value) LastAiStats = null;
         await ApplySideChangeAsync(Player.X);
     }
 
     async partial void OnIsPlayerOAiChanged(bool value)
     {
+        if (!value) LastAiStats = null;
         await ApplySideChangeAsync(Player.O);
     }
 
@@ -136,6 +145,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         Board = _game.Board;
         MoveHistory.Clear();
         LastAiMove = null;
+        LastAiStats = null;
         IsGameOver = ShowEndOverlay = false;
 
         UpdateFlags();
@@ -191,11 +201,11 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
                        (cp == Player.O && !IsPlayerOAi));
     }
 
-    private void UpdateStatus(SearchStatistics? stats = null)
+    private void UpdateStatus()
     {
         if (IsGameOver)
         {
-            StatusText = "Game finished – press Play Again to start new one.";
+            StatusText = "Game finished – press Reset Game to start new one.";
             return;
         }
 
@@ -203,12 +213,15 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         {
             var side = _game.CurrentPlayer.ToChar();
             StatusText = $"AI (Player {side}) is thinking…";
-            if (stats is not null)
-                StatusText += $"  [{stats.LastIterMs:F0} ms, {stats.Nodes:N0} nodes]";
         }
         else
         {
             StatusText = $"Player {_game.CurrentPlayer.ToChar()}'s turn.";
+            
+            if (LastAiStats != null)
+            {
+                StatusText += $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes]";
+            }
         }
     }
 

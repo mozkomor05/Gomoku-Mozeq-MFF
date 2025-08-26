@@ -22,7 +22,7 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
         {
             foreach (var mv in moves)
             {
-                if (ctx.Cancel.IsCancellationRequested) return bestMove;
+                if (ctx.Cancel.IsCancellationRequested) return null;
                 var board = ctx.Root.Clone();
                 board.Move(mv);
                 ctx.Eval.OnMoveApplied(board, mv);
