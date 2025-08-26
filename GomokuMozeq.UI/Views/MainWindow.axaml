@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GomokuMozeq.UI.ViewModels"
         xmlns:control="using:GomokuMozeq.UI.Controls"
+        xmlns:models="using:GomokuMozeq.Core.Models"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -19,6 +20,22 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style Selector="Border.playerIndicator">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.2" />
+                    <BrushTransition Property="Background" Duration="0:0:0.2" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.playerIndicator.active">
+            <Setter Property="BorderBrush" Value="#FF6B35" />
+            <Setter Property="Background" Value="#10FF6B35" />
+        </Style>
     </Window.Styles>
 
     <Window.KeyBindings>
@@ -26,6 +43,8 @@
         <KeyBinding Gesture="Right" Command="{Binding PanRightCommand}" />
         <KeyBinding Gesture="Up" Command="{Binding PanUpCommand}" />
         <KeyBinding Gesture="Down" Command="{Binding PanDownCommand}" />
+        <KeyBinding Gesture="F1" Command="{Binding TogglePlayerXCommand}" />
+        <KeyBinding Gesture="F2" Command="{Binding TogglePlayerOCommand}" />
     </Window.KeyBindings>
 
     <Design.DataContext>
@@ -97,22 +116,76 @@
 
                 <Separator Margin="0,10" />
 
-                <TextBlock Text="Game Info" FontSize="16" FontWeight="SemiBold" />
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="You are:" />
-                    <Ellipse Width="16" Height="16" Fill="Red" VerticalAlignment="Center" />
-                    <TextBlock Text="Player X" FontWeight="Bold" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="AI is:" />
-                    <Ellipse Width="16" Height="16" Fill="Blue" VerticalAlignment="Center" />
-                    <TextBlock Text="Player O" FontWeight="Bold" />
+                <TextBlock Text="Player Settings" FontSize="16" FontWeight="SemiBold" />
+                <StackPanel Spacing="8" Margin="0,5">
+                    <Border Classes="playerIndicator" Classes.active="{Binding IsPlayerXActive}">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Ellipse Width="16" Height="16" Fill="Red" />
+                                    <TextBlock Text="Player X (F1):" FontWeight="Bold" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="2" 
+                                              IsChecked="{Binding IsPlayerXAi}"
+                                              OffContent="Human" 
+                                              OnContent="AI"
+                                              HorizontalAlignment="Right" />
+                            </Grid>
+                            <ComboBox IsVisible="{Binding IsPlayerXAi}" 
+                                      SelectedItem="{Binding PlayerXDifficulty}"
+                                      HorizontalAlignment="Stretch">
+                                <models:AiDifficulty>Easy</models:AiDifficulty>
+                                <models:AiDifficulty>Medium</models:AiDifficulty>
+                                <models:AiDifficulty>Hard</models:AiDifficulty>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Border Classes="playerIndicator" Classes.active="{Binding IsPlayerOActive}">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Ellipse Width="16" Height="16" Fill="Blue" />
+                                    <TextBlock Text="Player O (F2):" FontWeight="Bold" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="2" 
+                                              IsChecked="{Binding IsPlayerOAi}"
+                                              OffContent="Human" 
+                                              OnContent="AI"
+                                              HorizontalAlignment="Right" />
+                            </Grid>
+                            <ComboBox IsVisible="{Binding IsPlayerOAi}" 
+                                      SelectedItem="{Binding PlayerODifficulty}"
+                                      HorizontalAlignment="Stretch">
+                                <models:AiDifficulty>Easy</models:AiDifficulty>
+                                <models:AiDifficulty>Medium</models:AiDifficulty>
+                                <models:AiDifficulty>Hard</models:AiDifficulty>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
+                <Separator Margin="0,10" />
+                
+                <TextBlock Text="Move History" FontSize="16" FontWeight="SemiBold" />
+                <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Height="120" Margin="0,5">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding MoveHistory}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontFamily="Consolas,monospace" Margin="4,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                
                 <StackPanel Margin="0,20,0,0">
                     <TextBlock Text="How to Play" FontWeight="SemiBold" />
                     <TextBlock Text="• Click on a cell to place your piece." TextWrapping="Wrap" />
                     <TextBlock Text="• Use Arrow Keys to move the board." TextWrapping="Wrap" />
+                    <TextBlock Text="• F1/F2 to toggle AI mode for X/O." TextWrapping="Wrap" />
+                    <TextBlock Text="• Toggle AI/Human mode anytime." TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>
         </Border>

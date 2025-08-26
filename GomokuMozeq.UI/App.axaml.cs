@@ -27,7 +27,7 @@ public partial class App : Application
             // Avoid duplicate validations from both Avalonia and the CommunityToolkit. 
             // More info: https://docs.avaloniaui.net/docs/guides/development-guides/data-validation#manage-validationplugins
             DisableAvaloniaDataAnnotationValidation();
-            var aiEngine = new IterativeParallelPvs(Player.O, new ThreatBoardEvaluator());
+            var aiEngine = new IterativeParallelPvs(new ThreatBoardEvaluator());
 
             desktop.MainWindow = new MainWindow
             {

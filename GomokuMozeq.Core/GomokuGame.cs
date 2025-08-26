@@ -1,0 +1,158 @@
+using GomokuMozeq.Core.Models;
+using GomokuMozeq.Core.Search;
+
+namespace GomokuMozeq.Core;
+
+public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposable
+{
+    private IPlayer PlayerX { get; set; } = playerX ?? throw new ArgumentNullException(nameof(playerX));
+    private IPlayer PlayerO { get; set; } = playerO ?? throw new ArgumentNullException(nameof(playerO));
+
+    private BoardState _board = new();
+    private CancellationTokenSource? _cts;
+    private readonly SemaphoreSlim _loopLock = new(1, 1);
+
+    public BoardState Board => _board.Clone();
+    public Player CurrentPlayer => _board.Side;
+    public bool IsAiThinking { get; private set; }
+
+    public event EventHandler<MoveMadeEventArgs>? MoveMade;
+    public event EventHandler<GameEndedEventArgs>? GameEnded;
+    public event EventHandler<bool>? AiThinkingChanged;
+
+    public async Task StartAsync()
+    {
+        if (!await _loopLock.WaitAsync(0))
+            return;
+
+        _cts = new CancellationTokenSource();
+
+        try
+        {
+            while (!_cts.IsCancellationRequested && _board.GetWinner() == Player.None)
+            {
+                var current = GetCurrentPlayer();
+
+                SetThinking(current is AiPlayer, true);
+                Move mv;
+                try
+                {
+                    mv = await current.GetMoveAsync(_board, _cts.Token);
+                }
+                finally
+                {
+                    SetThinking(current is AiPlayer, false);
+                }
+
+                var stats = (current as AiPlayer)?.LastSearchStats;
+                Apply(mv, stats);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _cts?.Dispose();
+            _cts = null;
+            _loopLock.Release();
+        }
+    }
+
+    public bool HumanPlay(BoardPoint p)
+    {
+        var human = GetCurrentPlayer() as HumanPlayer;
+        return human?.TryPlay(p, _board) ?? false;
+    }
+
+    public async Task SwapPlayerXAsync(IPlayer newPlayer)
+    {
+        ArgumentNullException.ThrowIfNull(newPlayer);
+        await StopAsync();
+        PlayerX = newPlayer;
+        await StartAsync();
+    }
+
+    public async Task SwapPlayerOAsync(IPlayer newPlayer)
+    {
+        ArgumentNullException.ThrowIfNull(newPlayer);
+        await StopAsync();
+        PlayerO = newPlayer;
+        await StartAsync();
+    }
+
+    public async Task Reset()
+    {
+        await StopAsync();
+        _board = new BoardState();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync();
+        _cts?.Dispose();
+        _loopLock.Dispose();
+    }
+
+    private IPlayer GetCurrentPlayer() => _board.Side == Player.X ? PlayerX : PlayerO;
+    private IPlayer GetOpponentPlayer() => _board.Side == Player.X ? PlayerO : PlayerX;
+
+    private void Apply(Move mv, SearchStatistics? stats)
+    {
+        var player = GetCurrentPlayer();
+        var opponent = GetOpponentPlayer();
+
+        _board.Move(mv);
+        opponent.OnOpponentMove(_board, mv);
+
+        MoveMade?.Invoke(this, new MoveMadeEventArgs
+        {
+            Board = Board,
+            Move = mv,
+            Side = mv.Player,
+            IsAi = player is AiPlayer,
+            Stats = stats
+        });
+
+        var winner = _board.GetWinner();
+        if (winner != Player.None)
+            GameEnded?.Invoke(this, new GameEndedEventArgs(winner));
+    }
+
+    private void SetThinking(bool aiPlayer, bool value)
+    {
+        if (!aiPlayer || IsAiThinking == value) return;
+        IsAiThinking = value;
+        AiThinkingChanged?.Invoke(this, value);
+    }
+
+    private async Task StopAsync()
+    {
+        _cts?.Cancel();
+        if (_cts != null)
+        {
+            try
+            {
+                await _loopLock.WaitAsync();
+            }
+            finally
+            {
+                _loopLock.Release();
+            }
+        }
+    }
+}
+
+public sealed class MoveMadeEventArgs : EventArgs
+{
+    public required BoardState Board { get; init; }
+    public required Move Move { get; init; }
+    public required Player Side { get; init; }
+    public required bool IsAi { get; init; }
+    public SearchStatistics? Stats { get; init; }
+}
+
+public sealed class GameEndedEventArgs(Player winner) : EventArgs
+{
+    public Player Winner { get; } = winner;
+}

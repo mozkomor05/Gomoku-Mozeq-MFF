@@ -3,46 +3,32 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Search;
 
-public sealed class IterativeParallelPvs : IAiEngine
+public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
 {
-    public Player Side { get; set; }
+    private const int TtSizeMb = 256;
 
-    public IterativeParallelPvs(Player side, IIncrementalEvaluator eval, SearchParameters? parameters = null)
-    {
-        if (side == Player.None)
-            throw new ArgumentException("Side cannot be None", nameof(side));
+    private readonly TranspositionTable _tt = new(TtSizeMb);
 
-        Side = side;
-        _eval = eval;
-        _par = parameters ?? new();
-        _tt = new TranspositionTable(_par.TtSizeMb);
-    }
-
-    private readonly IIncrementalEvaluator _eval;
-    private readonly SearchParameters _par;
-    private readonly TranspositionTable _tt;
-
-    public async Task<SearchResult> FindBestMoveAsync(BoardState root, TimeSpan? timeLimit = null,
+    public async Task<SearchResult> FindBestMoveAsync(BoardState root,
+        Player side, SearchParameters parameters,
         IProgress<SearchProgress>? progress = null, CancellationToken token = default)
     {
-        // run the heavy search on a pool thread
         return await Task.Run(() =>
         {
             if (root.Ply == 0)
             {
-                return new SearchResult(new Move(new BoardPoint(0, 0), Side), new SearchStatistics());
+                return new SearchResult(new Move(new BoardPoint(0, 0), side), new SearchStatistics());
             }
-            
+
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+            cts.CancelAfter(parameters.TimeLimit);
 
-            if (timeLimit.HasValue) cts.CancelAfter(timeLimit.Value);
-
-            var ctx = new SearchContext(root, Side, _par, _eval, _tt, cts.Token);
+            var ctx = new SearchContext(root, side, parameters, eval, _tt, cts.Token);
 
             Move? best = null;
             var totalSw = System.Diagnostics.Stopwatch.StartNew();
 
-            for (var depth = 1; depth <= _par.MaxDepth && !cts.IsCancellationRequested; depth++)
+            for (var depth = 1; depth <= parameters.MaxDepth && !cts.IsCancellationRequested; depth++)
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -69,6 +55,6 @@ public sealed class IterativeParallelPvs : IAiEngine
 
     public void OnMoveApplied(BoardState newState, Move made)
     {
-        _eval.OnMoveApplied(newState, made);
+        eval.OnMoveApplied(newState, made);
     }
 }

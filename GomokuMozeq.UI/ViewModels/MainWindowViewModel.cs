@@ -1,34 +1,28 @@
 ﻿using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System;
-using System.Reactive;
-using System.Threading.Tasks;
 using GomokuMozeq.Core;
 using GomokuMozeq.Core.Models;
 using GomokuMozeq.Core.Search;
 using ReactiveUI;
+using System;
+using System.Collections.ObjectModel;
+using System.Reactive;
+using System.Threading.Tasks;
 
 namespace GomokuMozeq.UI.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 {
-    private readonly GameController _gameController;
-    private Player _aiSide = Player.O;
-
     [ObservableProperty] private BoardState _board;
-
     [ObservableProperty] private string _statusText = string.Empty;
-
     [ObservableProperty] private bool _showCoordinates;
-
     [ObservableProperty] private BoardPoint? _lastAiMove;
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(HumanMoveCommand))]
     private bool _isHumanTurn = true;
 
-    [ObservableProperty] private bool _isGameOver = false;
-
+    [ObservableProperty] private bool _isGameOver;
     [ObservableProperty] private bool _isAiThinking;
 
     [ObservableProperty] private bool _showEndOverlay;
@@ -37,111 +31,197 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private int _boardOffsetX;
     [ObservableProperty] private int _boardOffsetY;
 
-    public ReactiveCommand<Unit, Unit> PanLeftCommand { get; }
-    public ReactiveCommand<Unit, Unit> PanRightCommand { get; }
-    public ReactiveCommand<Unit, Unit> PanUpCommand { get; }
-    public ReactiveCommand<Unit, Unit> PanDownCommand { get; }
+    [ObservableProperty] private bool _isPlayerXAi;
+    [ObservableProperty] private bool _isPlayerOAi = true;
 
-    public MainWindowViewModel(IAiEngine aiEngine) // Pass in the AI engine
+    [ObservableProperty] private AiDifficulty _playerXDifficulty = AiDifficulty.Medium;
+    [ObservableProperty] private AiDifficulty _playerODifficulty = AiDifficulty.Medium;
+
+    [ObservableProperty] private bool _isPlayerXActive;
+    [ObservableProperty] private bool _isPlayerOActive;
+
+    public ObservableCollection<string> MoveHistory { get; } = new();
+
+    [RelayCommand]
+    private void PanLeft() => BoardOffsetX--;
+
+    [RelayCommand]
+    private void PanRight() => BoardOffsetX++;
+
+    [RelayCommand]
+    private void PanUp() => BoardOffsetY++;
+
+    [RelayCommand]
+    private void PanDown() => BoardOffsetY--;
+
+    [RelayCommand]
+    private async Task TogglePlayerX() => await SwapSideAsync(Player.X);
+
+    [RelayCommand]
+    private async Task TogglePlayerO() => await SwapSideAsync(Player.O);
+
+    private readonly IAiEngine _aiEngine;
+    private GomokuGame _game;
+
+    public MainWindowViewModel(IAiEngine aiEngine)
     {
-        PanLeftCommand = ReactiveCommand.Create(() => { BoardOffsetX -= 1; });
-        PanRightCommand = ReactiveCommand.Create(() => { BoardOffsetX += 1; });
-        PanUpCommand = ReactiveCommand.Create(() => { BoardOffsetY += 1; });
-        PanDownCommand = ReactiveCommand.Create(() => { BoardOffsetY -= 1; });
+        _aiEngine = aiEngine;
 
-        _gameController = new GameController(aiEngine);
-        _gameController.MoveMade += OnMoveMade;
-        _gameController.GameEnded += OnGameEnded;
-        Board = new BoardState();
-        SetInitialStatusText();
+        _game = BuildGame();
+        _ = _game.StartAsync();
+
+        Board = _game.Board;
+        UpdateFlags();
     }
 
-    private void SetInitialStatusText()
+    private void OnMoveMade(object? _, MoveMadeEventArgs e)
     {
-        StatusText = "New game started. ";
-        StatusText += IsHumanTurn ? "Your turn (Player X)." : "AI is thinking...";
+        Ui(() =>
+        {
+            Board = e.Board;
+
+            LastAiMove = e.IsAi ? e.Move.Point : null;
+
+            MoveHistory.Add($"{e.Move.Player.ToChar()} {e.Move.Point}");
+
+            UpdateFlags();
+            UpdateStatus(e.IsAi ? e.Stats : null);
+        });
+    }
+
+    private void OnGameEnded(object? _, GameEndedEventArgs e)
+    {
+        Ui(() =>
+        {
+            IsGameOver = true;
+            ShowEndOverlay = true;
+            EndMessage = $"Player {e.Winner.ToChar()} wins!";
+            UpdateStatus();
+        });
+    }
+
+    async partial void OnIsPlayerXAiChanged(bool value)
+    {
+        await ApplySideChangeAsync(Player.X);
+    }
+
+    async partial void OnIsPlayerOAiChanged(bool value)
+    {
+        await ApplySideChangeAsync(Player.O);
+    }
+
+
+    [RelayCommand(CanExecute = nameof(IsHumanTurn))]
+    public void HumanMove(BoardPoint p)
+    {
+        if (!_game.HumanPlay(p)) return;
+        UpdateFlags();
+        UpdateStatus();
     }
 
     [RelayCommand]
     private async Task ResetGame()
     {
-        IsGameOver = false;
-        ShowEndOverlay = false;
-        EndMessage = string.Empty;
+        await _game.DisposeAsync();
+
+        _game = BuildGame();
+        _ = _game.StartAsync();
+
+        Board = _game.Board;
+        MoveHistory.Clear();
         LastAiMove = null;
+        IsGameOver = ShowEndOverlay = false;
 
-        Board = new BoardState();
-        _aiSide = _aiSide.Opponent();
-        IsHumanTurn = _aiSide != Board.Side;
-        IsAiThinking = !IsHumanTurn;
-
-        SetInitialStatusText();
-
-        await _gameController.Reset(_aiSide);
-
-        await Task.Delay(100);
+        UpdateFlags();
+        UpdateStatus();
     }
 
-    // This command is invoked from the View's code-behind
-    [RelayCommand(CanExecute = nameof(IsHumanTurn))]
-    public async Task HumanMove(BoardPoint point)
+    private async Task SwapSideAsync(Player side)
     {
-        if (IsGameOver || !IsHumanTurn || !Board.IsFree(point)) return;
-
-        IsAiThinking = true;
-        IsHumanTurn = false;
-        StatusText = "AI is thinking...";
-
-        var movePlayed = await _gameController.PlayHumanMoveAsync(point);
-        if (!movePlayed) // e.g., clicked on occupied cell
+        if (side == Player.X)
         {
-            IsHumanTurn = true; // Give turn back
-            IsAiThinking = false;
+            IsPlayerXAi = !IsPlayerXAi;
+        }
+        else
+        {
+            IsPlayerOAi = !IsPlayerOAi;
+        }
+
+        await ApplySideChangeAsync(side);
+    }
+
+    private async Task ApplySideChangeAsync(Player side)
+    {
+        var newPlayer = CreatePlayer(side);
+
+        if (side == Player.X)
+            await _game.SwapPlayerXAsync(newPlayer);
+        else
+            await _game.SwapPlayerOAsync(newPlayer);
+
+        UpdateFlags();
+        UpdateStatus();
+    }
+
+    private GomokuGame BuildGame()
+    {
+        var g = new GomokuGame(CreatePlayer(Player.X), CreatePlayer(Player.O));
+        g.MoveMade += OnMoveMade;
+        g.GameEnded += OnGameEnded;
+        g.AiThinkingChanged += (_, v) => Ui(() =>
+        {
+            IsAiThinking = v;
+            UpdateStatus();
+        });
+        return g;
+    }
+
+    private IPlayer CreatePlayer(Player side)
+    {
+        var useAi = side == Player.X ? IsPlayerXAi : IsPlayerOAi;
+        var diff = side == Player.X ? PlayerXDifficulty : PlayerODifficulty;
+
+        return useAi ? new AiPlayer(side, _aiEngine, diff) : new HumanPlayer(side, _aiEngine);
+    }
+
+    private void UpdateFlags()
+    {
+        var cp = _game.CurrentPlayer;
+
+        IsPlayerXActive = cp == Player.X;
+        IsPlayerOActive = cp == Player.O;
+
+        IsHumanTurn = !_game.IsAiThinking && !IsGameOver &&
+                      ((cp == Player.X && !IsPlayerXAi) ||
+                       (cp == Player.O && !IsPlayerOAi));
+    }
+
+    private void UpdateStatus(SearchStatistics? stats = null)
+    {
+        if (IsGameOver)
+        {
+            StatusText = "Game finished – press Play Again to start new one.";
+            return;
+        }
+
+        if (_game.IsAiThinking)
+        {
+            var side = _game.CurrentPlayer.ToChar();
+            StatusText = $"AI (Player {side}) is thinking…";
+            if (stats is not null)
+                StatusText += $"  [{stats.LastIterMs:F0} ms, {stats.Nodes:N0} nodes]";
+        }
+        else
+        {
+            StatusText = $"Player {_game.CurrentPlayer.ToChar()}'s turn.";
         }
     }
 
-    private void OnMoveMade(object? sender, MoveMadeEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            Board = e.Board;
-            OnPropertyChanged(nameof(Board));
-
-            if (e.IsAi)
-            {
-                IsAiThinking = false; // AI finished
-                LastAiMove = e.Move.Point;
-                IsHumanTurn = true;
-                StatusText = "Your turn (Player X).";
-
-                var stats = e.Stats;
-
-                if (stats != null)
-                {
-                    StatusText +=
-                        $" AI took {stats.LastIterMs:F2} ms, evaluated {stats.Nodes:N0} nodes, reached depth {stats.DepthReached}, {stats.NodesPerSecond:N0} nodes/sec.";
-                }
-            }
-        });
-    }
-
-    private void OnGameEnded(object? sender, GameEndedEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            OnPropertyChanged(nameof(Board));
-            IsGameOver = true;
-            IsHumanTurn = false;
-            IsAiThinking = false;
-            EndMessage = e.Winner == _aiSide ? "AI wins. Better luck next time!" : "Congratulations – YOU win!";
-            ShowEndOverlay = true;
-            StatusText = "Game finished – press Play Again to start a new one.";
-        });
-    }
+    private static void Ui(Action a) => Dispatcher.UIThread.Post(a);
 
     public async ValueTask DisposeAsync()
     {
-        await _gameController.DisposeAsync();
+        await _game.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 }

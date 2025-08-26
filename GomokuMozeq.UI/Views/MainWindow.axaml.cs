@@ -14,13 +14,13 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
-    private async void OnBoardCellClicked(object? sender, CellClickedEventArgs e)
+    private void OnBoardCellClicked(object? sender, CellClickedEventArgs e)
     {
         if (DataContext is MainWindowViewModel viewModel)
         {
             if (viewModel.HumanMoveCommand.CanExecute(e.Point))
             {
-                await viewModel.HumanMoveCommand.ExecuteAsync(e.Point);
+                viewModel.HumanMoveCommand.Execute(e.Point);
             }
         }
     }

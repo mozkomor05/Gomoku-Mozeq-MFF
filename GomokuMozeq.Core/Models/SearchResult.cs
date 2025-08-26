@@ -1,6 +1,4 @@
-using GomokuMozeq.Core.Models;
-
-namespace GomokuMozeq.Core.Search;
+namespace GomokuMozeq.Core.Models;
 
 public sealed record SearchResult(Move? Best, SearchStatistics Stats);
 

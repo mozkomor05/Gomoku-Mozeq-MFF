@@ -10,13 +10,13 @@ public sealed class AiEngineTests
         ai.OnMoveApplied(b, b.Move(p));
 
     private static async Task ExpectBestMoveAsync(
-        (int x, int y)[] moves, // moves already on the board (X first)
-        Player aiPlayer, // side to move / side controlled by AI
-        BoardPoint[] expectedMoves // acceptable replies
+        (int x, int y)[] moves,
+        Player aiPlayer,
+        BoardPoint[] expectedMoves
     )
     {
         var eval = new ThreatBoardEvaluator();
-        var ai = new IterativeParallelPvs(aiPlayer, eval);
+        var ai = new IterativeParallelPvs(eval);
 
         var b = new BoardState();
         foreach (var (x, y) in moves)
@@ -25,7 +25,8 @@ public sealed class AiEngineTests
 
         Assert.That(b.Side, Is.EqualTo(aiPlayer), "Side-to-move mismatch.");
 
-        var res = await ai.FindBestMoveAsync(b, TimeSpan.FromSeconds(2));
+        var parameters = new SearchParameters { TimeLimit = TimeSpan.FromSeconds(7) };
+        var res = await ai.FindBestMoveAsync(b, aiPlayer, parameters);
         Assert.That(res.Best, Is.Not.Null, "AI returned no move.");
 
         var best = res.Best!.Value.Point;

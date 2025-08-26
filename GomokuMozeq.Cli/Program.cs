@@ -5,67 +5,68 @@ using GomokuMozeq.Core.Search;
 
 namespace GomokuMozeq.Cli;
 
-class Program
+internal static class Program
 {
-    static async Task Main()
+    private static async Task Main()
     {
         var eval = new ThreatBoardEvaluator();
-        var ai = new IterativeParallelPvs(Player.O, eval);
+        var engine = new IterativeParallelPvs(eval);
 
-        await using var gc = new GameController(ai);
+        var playerX = new HumanPlayer(Player.X);
+        var playerO = new AiPlayer(Player.O, engine, AiDifficulty.Hard);
 
-        // every move (human or computer) → redraw board
-        gc.MoveMade += static (sender, args) =>
+        await using var game = new GomokuGame(playerX, playerO);
+
+        game.MoveMade += (_, e) =>
         {
-            var gc = (GameController)sender!;
+            // Console.Clear();
+            Console.WriteLine(e.Board);
+            Console.WriteLine($"{e.Side.ToChar()} played {e.Move.Point}");
 
-            Console.Clear();
-            Console.WriteLine(args.Board);
-            Console.WriteLine($"{args.Move.Player.ToChar()} played {args.Move.Point}");
-
-            var stats = args.Stats;
-
-            if (stats is not null)
+            if (e.Stats is not null)
             {
-                Console.WriteLine($"[search] depth {stats.DepthReached} | " +
-                                  $"nodes {stats.Nodes:N0} | " +
-                                  $"time {stats.LastIterMs:F1} ms");
+                Console.WriteLine(
+                    $"depth {e.Stats.DepthReached} | " +
+                    $"nodes {e.Stats.Nodes:N0} | " +
+                    $"time {e.Stats.LastIterMs:F1} ms | " +
+                    $"nps  {e.Stats.NodesPerSecond:N0}");
             }
         };
 
-        gc.GameEnded += static (_, args) =>
+        game.GameEnded += (_, e) =>
         {
-            Console.WriteLine($"\nGame ended – winner: {args.Winner}");
+            Console.WriteLine($"\nGame ended – winner: {e.Winner}");
             Environment.Exit(0);
         };
 
         Console.Clear();
-        Console.WriteLine(gc.GetCurrentBoard());
+        Console.WriteLine(game.Board);
 
-        await gc.EnsureFirstAiMove();
+        _ = game.StartAsync(); // run the internal game loop
 
         while (true)
         {
+            while (game.IsAiThinking)
+                await Task.Delay(50);
+
             Console.Write("\nEnter move as \"col row\" (or q to quit): ");
             var line = Console.ReadLine();
             if (line is null) continue;
-            if (line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase)) break;
+
+            if (line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase))
+                break;
 
             var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 2 ||
-                !int.TryParse(parts[0], out var x) ||
-                !int.TryParse(parts[1], out var y))
+                !int.TryParse(parts[0], out var col) ||
+                !int.TryParse(parts[1], out var row))
             {
                 Console.WriteLine("Invalid input.");
                 continue;
             }
 
-            var res = await gc.PlayHumanMoveAsync(new BoardPoint(x, y));
-
-            if (!res)
-            {
-                Console.WriteLine("Invalid move. Try again.");
-            }
+            if (!game.HumanPlay(new BoardPoint(col, row)))
+                Console.WriteLine("Illegal move. Try again.");
         }
     }
 }

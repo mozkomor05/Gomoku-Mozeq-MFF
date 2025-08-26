@@ -1,4 +1,4 @@
-namespace GomokuMozeq.Core.Search;
+namespace GomokuMozeq.Core.Models;
 
 public sealed class SearchStatistics
 {

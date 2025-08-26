@@ -4,8 +4,7 @@ namespace GomokuMozeq.Core.Search;
 
 public interface IAiEngine : IBoardObserver
 {
-    Player Side { get; set; }
-    
-    public Task<SearchResult> FindBestMoveAsync(BoardState root, TimeSpan? timeLimit = null,
+    public Task<SearchResult> FindBestMoveAsync(BoardState root, 
+        Player side, SearchParameters parameters,
         IProgress<SearchProgress>? progress = null, CancellationToken token = default);
 }
