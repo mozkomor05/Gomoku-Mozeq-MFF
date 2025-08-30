@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using GomokuMozeq.Core.Hashing;
 
@@ -5,100 +6,138 @@ namespace GomokuMozeq.Core.Models;
 
 public sealed class BoardState(Player side = Player.X)
 {
-    private readonly Dictionary<long, Player> _cells = new();
-    private readonly Dictionary<long, sbyte> _visibility = new();
-    private readonly Stack<long> _history = new();
+    private const int ScanRadius = 2;
+    private const int BoardSize = 512;
+    private const int Center = BoardSize / 2;
+    private const int Stride = BoardSize;
+    private const int Area = BoardSize * BoardSize;
+
+    private readonly byte[] _cells = new byte[Area];
+    private readonly byte[] _visCnt = new byte[Area];
+    private readonly int[] _visList = new int[Area];
+    private int _visSize;
+
+    private readonly int[] _histIdx = new int[Area];
+
     public Player Side { get; private set; } = side;
     public Player NextSide => Side.Opponent();
+    public int Ply { get; private set; }
+
     public ulong Hash { get; private set; }
-    public ulong? LastHash => _history.TryPeek(out var k) ? Zobrist.Merge(Hash, k, NextSide) : null;
-    public int Ply => _history.Count;
 
-    public Move? LastMove =>
-        _history.TryPeek(out var k)
-            ? new Move(BoardPoint.Unpack(k), NextSide)
-            : null;
+    public ulong? LastHash
+        => Ply == 0
+            ? null
+            : Zobrist.Merge(Hash, _histIdx[Ply - 1], NextSide);
 
-    public Player this[BoardPoint p] =>
-        _cells.GetValueOrDefault(p.Pack(), Player.None);
+    public Move? LastMove
+        => Ply == 0
+            ? null
+            : new Move(FromIndex(_histIdx[Ply - 1]), NextSide);
 
-    public Player this[int x, int y] => this[new BoardPoint(x, y)];
+    public Player this[BoardPoint p] => (Player)_cells[ToIndex(p.X, p.Y)];
+    public Player this[int x, int y] => (Player)_cells[ToIndex(x, y)];
 
-    public bool IsFree(long key) => !_cells.ContainsKey(key);
-    public bool IsFree(BoardPoint p) => IsFree(p.Pack());
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsFree(BoardPoint p) => _cells[ToIndex(p.X, p.Y)] == 0;
 
     public Move Move(BoardPoint p)
     {
-        var move = new Move(p, Side);
-        Move(move);
-        return move;
+        var mv = new Move(p, Side);
+        Move(mv);
+        return mv;
     }
 
-    public void Move(Move move)
+    public void Move(Move m)
     {
-        var (p, player) = move;
-        if (!IsFree(p))
-            throw new InvalidOperationException($"Cell {p} already occupied.");
+        var (pt, pl) = m;
+        var idx = ToIndex(pt.X, pt.Y);
+        if (_cells[idx] != 0) throw new InvalidOperationException("Occupied");
 
-        var key = p.Pack();
+        _cells[idx] = (byte)pl;
+        Hash = Zobrist.Merge(Hash, idx, pl);
+        _histIdx[Ply++] = idx;
+        Side = pl.Opponent();
 
-        _cells[key] = player;
-        Hash = Zobrist.Merge(Hash, key, player);
-        _history.Push(key);
-        Side = player.Opponent();
-        UpdateVisibility(p, +1);
+        UpdateVisibility(pt, +1);
     }
 
     public void Undo()
     {
-        if (_history.Count == 0) throw new InvalidOperationException(); // nothing to undo
+        if (Ply == 0) throw new InvalidOperationException("Nothing to undo");
 
-        var key = _history.Pop();
+        var idx = _histIdx[--Ply];
+        var pl = (Player)_cells[idx];
 
-        var opp = _cells[key];
-        Hash = Zobrist.Merge(Hash, key, opp); // reverse the hash
-        _cells.Remove(key);
-        Side = opp;
-        UpdateVisibility(BoardPoint.Unpack(key), -1);
+        Hash = Zobrist.Merge(Hash, idx, pl);
+        _cells[idx] = 0;
+        Side = pl;
+
+        UpdateVisibility(FromIndex(idx), -1);
     }
 
-    private const byte ScanRadius = 2;
-
-    private void UpdateVisibility(BoardPoint bp, sbyte sgn)
+    private void UpdateVisibility(BoardPoint bp, int sgn)
     {
         for (var dx = -ScanRadius; dx <= ScanRadius; ++dx)
         for (var dy = -ScanRadius; dy <= ScanRadius; ++dy)
         {
             if (dx == 0 && dy == 0) continue;
-            var newKey = bp.Add(dx, dy).Pack();
-            _visibility.TryGetValue(newKey, out var v);
-            v += sgn;
-            if (v <= 0) _visibility.Remove(newKey);
-            else _visibility[newKey] = v;
-        }
-    }
 
-    public IEnumerable<BoardPoint> VisiblePoints()
-    {
-        foreach (var key in _visibility.Keys)
-        {
-            if (_visibility[key] > 0 && IsFree(key))
+            var idx = ToIndex(bp.X + dx, bp.Y + dy);
+            var newCnt = _visCnt[idx] + sgn;
+            _visCnt[idx] = (byte)newCnt;
+
+            if (sgn > 0 && newCnt == 1) // became visible
+                _visList[_visSize++] = idx;
+            else if (sgn < 0 && newCnt == 0) // no longer visible
             {
-                yield return BoardPoint.Unpack(key);
+                for (var i = 0; i < _visSize; ++i)
+                    if (_visList[i] == idx)
+                    {
+                        _visList[i] = _visList[--_visSize];
+                        break;
+                    }
             }
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int GenerateVisibleMoves(Span<BoardPoint> dst)
+    {
+        var n = 0;
+        for (var i = 0; i < _visSize && n < dst.Length; ++i)
+        {
+            var idx = _visList[i];
+            if (_cells[idx] != 0) continue; // occupied => skip
+            dst[n++] = FromIndex(idx);
+        }
+
+        return n;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int ToIndex(int x, int y)
+    {
+        int ix = x + Center, iy = y + Center;
+        if ((uint)ix >= BoardSize || (uint)iy >= BoardSize)
+            throw new ArgumentOutOfRangeException(
+                $"({x},{y}) outside ±{Center} window.");
+        return iy * Stride + ix;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static BoardPoint FromIndex(int idx)
+        => new(idx % Stride - Center, idx / Stride - Center);
+
     private BoardState(BoardState state) : this(state.Side)
     {
         Hash = state.Hash;
-        _history = state._history.Clone();
-
-        foreach (var kv in state._cells)
-            _cells.Add(kv.Key, kv.Value);
-
-        foreach (var kv in state._visibility)
-            _visibility.Add(kv.Key, kv.Value);
+        Ply = state.Ply;
+        Array.Copy(state._cells, _cells, Area);
+        Array.Copy(state._visCnt, _visCnt, Area);
+        Array.Copy(state._visList, _visList, Area);
+        _visSize = state._visSize;
+        Array.Copy(state._histIdx, _histIdx, Area);
     }
 
     public BoardState Clone()
@@ -112,47 +151,68 @@ public sealed class BoardState(Player side = Player.X)
     {
         winCells = [];
 
-        foreach (var (key, pl) in _cells)
+        for (var i = 0; i < Ply; ++i)
         {
-            var pt = BoardPoint.Unpack(key);
+            var idx = _histIdx[i];
+            var pl = (Player)_cells[idx];
+            var pt = FromIndex(idx);
 
-            if (HasFive(pt, 1, 0, pl, winCells) ||
-                HasFive(pt, 0, 1, pl, winCells) ||
-                HasFive(pt, 1, 1, pl, winCells) ||
-                HasFive(pt, 1, -1, pl, winCells))
+            if (HasFive(pt, 1, 0, pl, winCells) || // horizontal
+                HasFive(pt, 0, 1, pl, winCells) || // vertical
+                HasFive(pt, 1, 1, pl, winCells) || // diag ↘
+                HasFive(pt, 1, -1, pl, winCells)) // diag ↗
                 return pl;
 
-            winCells.Clear();
+            winCells.Clear(); // reuse the same set
         }
 
         return Player.None;
     }
 
-    private bool HasFive(BoardPoint pt, int dx, int dy, Player pl, HashSet<BoardPoint> wins)
+    private bool HasFive(BoardPoint start, int dx, int dy,
+        Player pl, HashSet<BoardPoint> col)
     {
-        for (var i = 1; i < 5; i++)
-            if (this[pt.Add(dx, dy, i)] != pl)
+        col.Clear();
+        col.Add(start);
+
+        for (var n = 1; n < 5; ++n)
+        {
+            var x = start.X + dx * n;
+            var y = start.Y + dy * n;
+
+            if ((uint)(x + Center) >= BoardSize ||
+                (uint)(y + Center) >= BoardSize)
                 return false;
 
-        for (var i = 0; i < 5; i++)
-            wins.Add(pt.Add(dx, dy, i));
+            if (this[x, y] != pl) return false;
+            col.Add(new BoardPoint(x, y));
+        }
 
         return true;
     }
 
     public override string ToString()
     {
-        if (_cells.Count == 0) return "<empty board>";
+        if (Ply == 0) return "<empty board>";
 
         GetWinner(out var winCells);
 
-        Func<long, int> xCmp = k => BoardPoint.Unpack(k).X;
-        Func<long, int> yCmp = k => BoardPoint.Unpack(k).Y;
+        int minX = int.MaxValue, maxX = int.MinValue;
+        int minY = int.MaxValue, maxY = int.MinValue;
 
-        int minX = _cells.Keys.Min(xCmp) - 1,
-            maxX = _cells.Keys.Max(xCmp) + 1,
-            minY = _cells.Keys.Min(yCmp) - 1,
-            maxY = _cells.Keys.Max(yCmp) + 1;
+        for (var i = 0; i < Ply; ++i)
+        {
+            var pt = FromIndex(_histIdx[i]);
+            if (pt.X < minX) minX = pt.X;
+            if (pt.X > maxX) maxX = pt.X;
+            if (pt.Y < minY) minY = pt.Y;
+            if (pt.Y > maxY) maxY = pt.Y;
+        }
+
+        --minX;
+        ++maxX;
+        --minY;
+        ++maxY;
 
         var colW = Math.Max(Math.Max(Math.Abs(minX), Math.Abs(maxX)),
                 Math.Max(Math.Abs(minY), Math.Abs(maxY)))
@@ -185,16 +245,5 @@ public sealed class BoardState(Player side = Player.X)
         }
 
         return sb.ToString();
-    }
-}
-
-public static class StackExtensions
-{
-    public static Stack<T> Clone<T>(this Stack<T> original)
-    {
-        var arr = new T[original.Count];
-        original.CopyTo(arr, 0);
-        Array.Reverse(arr);
-        return new Stack<T>(arr);
     }
 }

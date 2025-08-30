@@ -24,9 +24,9 @@ public static class ThreatTypeExtension
 {
     private static readonly double[] DefaultScores =
     {
-        3, 3, 5, 5, 5,
-        5, 200, 200, 200,
-        200, 200, 1e5, BoardEvaluation.WinScore
+        1, 1, 7, 6, 15,
+        15, 300, 300, 300,
+        300, 200, 1e5, BoardEvaluation.WinScore
     };
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

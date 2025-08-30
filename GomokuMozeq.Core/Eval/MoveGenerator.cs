@@ -23,8 +23,8 @@ internal sealed class MoveGenerator(ThreatAnalyzer threatAnalyzer)
     public IEnumerable<Move> GetSortedMoves(BoardState board, Player player, Move? hashMove = null)
     {
         // Not using LINQ here to avoid allocations
-        var visible = board.VisiblePoints().ToArray();
-        var n = visible.Length;
+        Span<BoardPoint> visible = stackalloc BoardPoint[256];
+        var n = board.GenerateVisibleMoves(visible);
 
         var buf = GC.AllocateUninitializedArray<ScoredMove>(n);
 
@@ -47,16 +47,17 @@ internal sealed class MoveGenerator(ThreatAnalyzer threatAnalyzer)
 
     public IEnumerable<Move> GetKillerMoves(BoardState board, Player player)
     {
-        var frontier = board.VisiblePoints().ToArray();
-        var n = frontier.Length;
+        Span<BoardPoint> visible = stackalloc BoardPoint[256];
+        var n = board.GenerateVisibleMoves(visible);
 
         var pKillers = new List<ThreatMove>(n);
         var oKillers = new List<ThreatMove>(n);
 
         var opp = player.Opponent();
 
-        foreach (var pt in frontier)
+        for (var i = 0; i < n; i++)
         {
+            var pt = visible[i];
             var tP = threatAnalyzer.GetThreatsAt(board, pt, player);
             var tO = threatAnalyzer.GetThreatsAt(board, pt, opp);
 
