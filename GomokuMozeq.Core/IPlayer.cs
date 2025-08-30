@@ -5,6 +5,6 @@ namespace GomokuMozeq.Core;
 public interface IPlayer
 {
     Player Side { get; }
-    Task<Move?> GetMoveAsync(BoardState board, CancellationToken token);
-    void OnOpponentMove(BoardState state, Move mv);
+    Task<Move?> GetMoveAsync(IReadOnlyBoardState board, CancellationToken token);
+    void OnOpponentMove(IReadOnlyBoardState state, Move mv);
 }

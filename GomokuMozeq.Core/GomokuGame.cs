@@ -12,7 +12,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
     private CancellationTokenSource? _cts;
     private readonly SemaphoreSlim _loopLock = new(1, 1);
 
-    public BoardState Board => _board.Clone();
+    public IReadOnlyBoardState Board => _board;
     public Player CurrentPlayer => _board.Side;
     public bool IsAiThinking { get; private set; }
 
@@ -47,10 +47,10 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
                 if (_cts.IsCancellationRequested) break;
 
                 var stats = (current as AiPlayer)?.LastSearchStats;
-                
+
                 if (mv == null || !_board.IsFree(mv.Value.Point))
                     throw new InvalidOperationException("Player returned an invalid move.");
-                
+
                 Apply(mv.Value, stats);
             }
         }
@@ -107,13 +107,13 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
     {
         var player = GetCurrentPlayer();
         var opponent = GetOpponentPlayer();
-        
+
         _board.Move(mv);
         opponent.OnOpponentMove(_board, mv);
 
         MoveMade?.Invoke(this, new MoveMadeEventArgs
         {
-            Board = Board,
+            Board = _board,
             Move = mv,
             Side = mv.Player,
             IsAi = player is AiPlayer,
@@ -152,7 +152,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
 
 public sealed class MoveMadeEventArgs : EventArgs
 {
-    public required BoardState Board { get; init; }
+    public required IReadOnlyBoardState Board { get; init; }
     public required Move Move { get; init; }
     public required Player Side { get; init; }
     public required bool IsAi { get; init; }

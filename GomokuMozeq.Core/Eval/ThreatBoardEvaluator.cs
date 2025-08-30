@@ -12,16 +12,16 @@ public sealed class ThreatBoardEvaluator : IIncrementalEvaluator
         _moveGenerator = new MoveGenerator(_threatAnalyzer);
     }
 
-    public double Evaluate(BoardState board) => _threatAnalyzer.GetSummary(board).Evaluate();
+    public double Evaluate(IScanningBoardState board) => _threatAnalyzer.GetSummary(board).Evaluate();
 
-    public bool IsTerminal(BoardState board) => Math.Abs(Evaluate(board)) >= BoardEvaluation.WinScore;
+    public bool IsTerminal(IScanningBoardState board) => Math.Abs(Evaluate(board)) >= BoardEvaluation.WinScore;
 
-    public IEnumerable<Move> GetSortedMoves(BoardState board, Player player, Move? hashMove = null) =>
+    public IEnumerable<Move> GetSortedMoves(IScanningBoardState board, Player player, Move? hashMove = null) =>
         _moveGenerator.GetSortedMoves(board, player, hashMove);
 
 
-    public IEnumerable<Move> GetKillerMoves(BoardState board, Player player) =>
+    public IEnumerable<Move> GetKillerMoves(IScanningBoardState board, Player player) =>
         _moveGenerator.GetKillerMoves(board, player);
 
-    public void OnMoveApplied(BoardState newState, Move move) => _threatAnalyzer.OnMoveApplied(newState, move);
+    public void OnMoveApplied(IScanningBoardState newState, Move move) => _threatAnalyzer.OnMoveApplied(newState, move);
 }

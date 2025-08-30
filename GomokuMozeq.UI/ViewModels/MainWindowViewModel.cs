@@ -14,7 +14,7 @@ namespace GomokuMozeq.UI.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 {
-    [ObservableProperty] private BoardState _board;
+    [ObservableProperty] private IReadOnlyBoardState _board;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _showCoordinates;
     [ObservableProperty] private BoardPoint? _lastAiMove;
@@ -64,7 +64,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private void TogglePlayerO() => IsPlayerOAi = !IsPlayerOAi;
 
     private readonly IAiEngine _aiEngine;
-    private GomokuGame _game;
+    private readonly GomokuGame _game;
 
     public MainWindowViewModel(IAiEngine aiEngine)
     {
@@ -89,8 +89,10 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             var moveEntry = $"{e.Move.Player.ToChar()} {e.Move.Point}";
             if (e.IsAi && e.Stats != null)
             {
-                moveEntry += $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes]";
+                moveEntry +=
+                    $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes]";
             }
+
             MoveHistory.Add(moveEntry);
 
             UpdateFlags();
@@ -153,7 +155,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 
         UpdateFlags();
         UpdateStatus();
-        
+
         await Task.Delay(500);
         _ = _game.StartAsync();
     }
@@ -220,10 +222,11 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         else
         {
             StatusText = $"Player {_game.CurrentPlayer.ToChar()}'s turn.";
-            
+
             if (LastAiStats != null)
             {
-                StatusText += $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes]";
+                StatusText +=
+                    $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes]";
             }
         }
     }

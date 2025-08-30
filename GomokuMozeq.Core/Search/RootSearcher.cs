@@ -6,9 +6,6 @@ namespace GomokuMozeq.Core.Search;
 
 internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
 {
-    // DEBUG: Set to true to enable root move debug output
-    private bool DEBUG_ROOT_MOVES = true;
-
     public Move? Search(out double bestScore)
     {
         bestScore = double.NegativeInfinity;
@@ -20,7 +17,6 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
         if (moves.Length == 0) return null;
 
         var opp = ctx.RootSide.Opponent();
-        DEBUG_ROOT_MOVES = totalDepth == ctx.Par.MaxDepth;
 
         if (moves.Length == 1 || ctx.Par.MaxThreads <= 1)
         {
@@ -33,24 +29,6 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
 
                 var score = -Pvs(board, totalDepth - 1, -BoardEvaluation.WinScore, BoardEvaluation.WinScore, opp);
                 board.Undo();
-
-                // if (DEBUG_ROOT_MOVES)
-                // {
-                //     var c = board.Clone();
-                //     // var pvLine = new List<BoardPoint>();
-                //     Move? move = mv;
-                //     while (move != null)
-                //     {
-                //         c.Move(move.Value);
-                //         ctx.Tt.TryGet(c.Hash, out var hit);
-                //         move = hit.Move;
-                //     }
-                //     Console.WriteLine($"Root move: {mv.Player.ToChar()} {mv.Point} -> Score: {score:F2}");
-                //     Console.WriteLine($"  Final position reached:");
-                //     Console.WriteLine(c);
-                //     Console.WriteLine($"  Leaf evaluation: {ctx.Eval.Evaluate(c)}");
-                //     Console.WriteLine();
-                // }
 
                 if (score > bestScore)
                 {
@@ -96,20 +74,13 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
             }
         }
 
-        if (DEBUG_ROOT_MOVES && bestMove.HasValue)
-        {
-            Console.WriteLine(
-                $"==> Best move selected: {bestMove.Value.Player.ToChar()} {bestMove.Value.Point} with score: {bestScore:F2}");
-            Console.WriteLine();
-        }
-
         return bestMove;
     }
 
     /* -----------------------------------------------------------------
      *  Recursive αβ  (Principal-variation search, quiescence)
      * ----------------------------------------------------------------*/
-    private double Pvs(BoardState b, int depth, double alpha, double beta, Player side, bool inQ = false)
+    private double Pvs(IScanningBoardState b, int depth, double alpha, double beta, Player side, bool inQ = false)
     {
         if (ctx.Cancel.IsCancellationRequested) return 0;
 
@@ -199,7 +170,7 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
         return bestVal;
     }
 
-    private double Quiescence(BoardState b, double alpha, double beta, Player side)
+    private double Quiescence(IScanningBoardState b, double alpha, double beta, Player side)
     {
         var result = Pvs(b, ctx.Par.QuiescenceDepth, alpha, beta, side, true);
         // The leaf position should be captured in Pvs when depth == 0 or terminal

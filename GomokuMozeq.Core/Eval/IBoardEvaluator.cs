@@ -4,8 +4,8 @@ namespace GomokuMozeq.Core.Eval;
 
 public interface IBoardEvaluator
 {
-    bool IsTerminal(BoardState board);
-    double Evaluate(BoardState board);
-    IEnumerable<Move> GetSortedMoves(BoardState board, Player player, Move? hashMove = null);
-    IEnumerable<Move> GetKillerMoves(BoardState board, Player player);
+    bool IsTerminal(IScanningBoardState board);
+    double Evaluate(IScanningBoardState board);
+    IEnumerable<Move> GetSortedMoves(IScanningBoardState board, Player player, Move? hashMove = null);
+    IEnumerable<Move> GetKillerMoves(IScanningBoardState board, Player player);
 }

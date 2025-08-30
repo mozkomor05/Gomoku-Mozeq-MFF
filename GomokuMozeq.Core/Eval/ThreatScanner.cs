@@ -7,7 +7,7 @@ internal static class ThreatScanner
 {
     private static readonly (sbyte dx, sbyte dy)[] Dirs = [(1, 0), (0, 1), (1, 1), (1, -1)];
 
-    public static void SummarizeThreats(BoardThreatSummary summary, BoardState board, Move move)
+    public static void SummarizeThreats(BoardThreatSummary summary, IReadOnlyBoardState board, Move move)
     {
         // Maximum sequence length is 11 (5 + centre + 5)
         Span<Player> line = stackalloc Player[11];
@@ -38,7 +38,7 @@ internal static class ThreatScanner
     /// <param name="board">Game Board</param>
     /// <param name="pt">Point to analyze</param>
     /// <param name="pl">Player threats will be analyzed for</param>
-    public static void ScanThreats(ref ThreatSet ts, BoardState board, BoardPoint pt, Player pl)
+    public static void ScanThreats(ref ThreatSet ts, IReadOnlyBoardState board, BoardPoint pt, Player pl)
     {
         // Maximum sequence length is 11 (5 + centre + 5)
         Span<Player> line = stackalloc Player[11];
@@ -57,7 +57,7 @@ internal static class ThreatScanner
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void FillHalf(Span<Player> buf, BoardState board, BoardPoint origin, Player player, int centreIdx,
+    private static void FillHalf(Span<Player> buf, IReadOnlyBoardState board, BoardPoint origin, Player player, int centreIdx,
         int dx,
         int dy, bool toLeft)
     {

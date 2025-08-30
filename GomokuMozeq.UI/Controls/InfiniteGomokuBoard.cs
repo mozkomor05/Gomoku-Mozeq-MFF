@@ -39,9 +39,8 @@ public class InfiniteGomokuBoard : UserControl
         InvalidateVisual();
     }
 
-    // Dependency Properties for DataBinding
-    public static readonly StyledProperty<BoardState?> BoardProperty =
-        AvaloniaProperty.Register<InfiniteGomokuBoard, BoardState?>(nameof(Board));
+    public static readonly StyledProperty<IReadOnlyBoardState?> BoardProperty =
+        AvaloniaProperty.Register<InfiniteGomokuBoard, IReadOnlyBoardState?>(nameof(Board));
 
     public static readonly StyledProperty<BoardPoint?> LastAiMoveProperty =
         AvaloniaProperty.Register<InfiniteGomokuBoard, BoardPoint?>(nameof(LastAiMove));
@@ -55,8 +54,7 @@ public class InfiniteGomokuBoard : UserControl
     public static readonly StyledProperty<int> OffsetYProperty =
         AvaloniaProperty.Register<InfiniteGomokuBoard, int>(nameof(OffsetY), 0);
 
-    // Properties to be bound from the ViewModel
-    public BoardState? Board
+    public IReadOnlyBoardState? Board
     {
         get => GetValue(BoardProperty);
         set => SetValue(BoardProperty, value);

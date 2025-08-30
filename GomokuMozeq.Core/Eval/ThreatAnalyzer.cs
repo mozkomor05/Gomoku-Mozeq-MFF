@@ -7,7 +7,7 @@ internal sealed class ThreatAnalyzer : IBoardObserver
 {
     private readonly ConcurrentDictionary<ulong, BoardThreatSummary> _summaryCache = new();
 
-    public void OnMoveApplied(BoardState newState, Move mv)
+    public void OnMoveApplied(IScanningBoardState newState, Move mv)
     {
         if (_summaryCache.ContainsKey(newState.Hash)) return;
         
@@ -21,7 +21,7 @@ internal sealed class ThreatAnalyzer : IBoardObserver
         _summaryCache[newState.Hash] = summary;
     }
     
-    public BoardThreatSummary GetSummary(BoardState b) => _summaryCache[b.Hash];
+    public BoardThreatSummary GetSummary(IReadOnlyBoardState b) => _summaryCache[b.Hash];
 
     /// <summary>
     /// Scan threats for player at a board position 
@@ -29,7 +29,7 @@ internal sealed class ThreatAnalyzer : IBoardObserver
     /// <param name="board">Game Board</param>
     /// <param name="pt">Point to analyze</param>
     /// <param name="pl">Player threats will be analyzed for</param>
-    public ThreatSet GetThreatsAt(BoardState board, BoardPoint pt, Player pl)
+    public ThreatSet GetThreatsAt(IReadOnlyBoardState board, BoardPoint pt, Player pl)
     {
         var ts = new ThreatSet();
         ThreatScanner.ScanThreats(ref ts, board, pt, pl);

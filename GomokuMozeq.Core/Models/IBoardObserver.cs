@@ -2,5 +2,5 @@ namespace GomokuMozeq.Core.Models;
 
 public interface IBoardObserver
 {
-    void OnMoveApplied(BoardState newState, Move made);
+    void OnMoveApplied(IScanningBoardState newState, Move made);
 }

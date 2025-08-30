@@ -9,7 +9,7 @@ internal sealed class MoveGenerator(ThreatAnalyzer threatAnalyzer)
     private const double HashMoveBias = 1e6;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private double EvaluateMove(BoardState board, Move move)
+    private double EvaluateMove(IReadOnlyBoardState board, Move move)
     {
         var tx = threatAnalyzer.GetThreatsAt(board, move.Point, Player.X);
         var to = threatAnalyzer.GetThreatsAt(board, move.Point, Player.O);
@@ -20,7 +20,7 @@ internal sealed class MoveGenerator(ThreatAnalyzer threatAnalyzer)
         return score;
     }
 
-    public IEnumerable<Move> GetSortedMoves(BoardState board, Player player, Move? hashMove = null)
+    public IEnumerable<Move> GetSortedMoves(IScanningBoardState board, Player player, Move? hashMove = null)
     {
         // Not using LINQ here to avoid allocations
         Span<BoardPoint> visible = stackalloc BoardPoint[256];
@@ -45,7 +45,7 @@ internal sealed class MoveGenerator(ThreatAnalyzer threatAnalyzer)
             yield return buf[i].Move;
     }
 
-    public IEnumerable<Move> GetKillerMoves(BoardState board, Player player)
+    public IEnumerable<Move> GetKillerMoves(IScanningBoardState board, Player player)
     {
         Span<BoardPoint> visible = stackalloc BoardPoint[256];
         var n = board.GenerateVisibleMoves(visible);

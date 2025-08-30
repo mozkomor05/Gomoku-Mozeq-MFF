@@ -9,7 +9,7 @@ public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
 
     public Player Side { get; } = side;
 
-    public bool TryPlay(BoardPoint p, BoardState board)
+    public bool TryPlay(BoardPoint p, IReadOnlyBoardState board)
     {
         if (!board.IsFree(p) || board.Side != Side) return false;
         var move = new Move(p, Side);
@@ -17,15 +17,16 @@ public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
         return true;
     }
 
-    public Task<Move?> GetMoveAsync(BoardState _, CancellationToken token)
+    public Task<Move?> GetMoveAsync(IReadOnlyBoardState _, CancellationToken token)
     {
         _tcs = new TaskCompletionSource<Move?>();
         token.Register(() => _tcs.TrySetCanceled());
         return _tcs.Task;
     }
 
-    public void OnOpponentMove(BoardState state, Move mv)
+    public void OnOpponentMove(IReadOnlyBoardState state, Move mv)
     {
-        ai?.OnMoveApplied(state, mv);
+        if (ai != null && state is IScanningBoardState aiState)
+            ai.OnMoveApplied(aiState, mv);
     }
 }

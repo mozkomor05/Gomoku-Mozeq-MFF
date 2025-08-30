@@ -11,7 +11,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
     private readonly TranspositionTable _tt = new(TtSizeMb);
 
     public async Task<SearchResult> FindBestMoveAsync(
-        BoardState root,
+        IScanningBoardState root,
         Player side,
         SearchParameters parameters,
         IProgress<SearchProgress>? progress = null,
@@ -20,7 +20,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
         return await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
-                
+
                 if (root.Ply == 0)
                 {
                     return new SearchResult(new Move(new BoardPoint(0, 0), side), new SearchStatistics());
@@ -41,7 +41,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
 
                     var mv = rootSearcher.Search(out var bestScore);
                     token.ThrowIfCancellationRequested();
-                    
+
                     if (mv != null)
                         lastCompletedBest = mv;
 
@@ -58,16 +58,17 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                     if (bestScore >= BoardEvaluation.SufficientWinScore)
                         break;
                 }
+
                 token.ThrowIfCancellationRequested();
 
                 ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
-                
+
                 return new SearchResult(lastCompletedBest, ctx.Stats);
             }, token)
             .ConfigureAwait(false); // don’t resume on UI thread
     }
 
-    public void OnMoveApplied(BoardState newState, Move made)
+    public void OnMoveApplied(IScanningBoardState newState, Move made)
     {
         eval.OnMoveApplied(newState, made);
     }

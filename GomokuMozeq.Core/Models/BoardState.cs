@@ -4,7 +4,7 @@ using GomokuMozeq.Core.Hashing;
 
 namespace GomokuMozeq.Core.Models;
 
-public sealed class BoardState(Player side = Player.X)
+public sealed class BoardState(Player side = Player.X) : IScanningBoardState
 {
     private const int ScanRadius = 2;
     private const int BoardSize = 512;
@@ -140,7 +140,7 @@ public sealed class BoardState(Player side = Player.X)
         Array.Copy(state._histIdx, _histIdx, Area);
     }
 
-    public BoardState Clone()
+    public IScanningBoardState Clone()
     {
         return new BoardState(this);
     }
