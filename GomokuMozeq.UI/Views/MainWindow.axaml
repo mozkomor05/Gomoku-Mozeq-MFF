@@ -173,7 +173,7 @@
                         <ItemsControl ItemsSource="{Binding MoveHistory}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontFamily="Consolas,monospace" Margin="4,2" />
+                                    <SelectableTextBlock Text="{Binding}" FontFamily="Consolas,monospace" Margin="4,2" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

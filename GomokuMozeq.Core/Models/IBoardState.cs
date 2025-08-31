@@ -5,5 +5,6 @@ public interface IBoardState<out TSelf> : IReadOnlyBoardState where TSelf : IBoa
     Move Move(BoardPoint p);
     void Move(Move m);
     void Undo();
+    void Reset(Player startingSide = Player.X);
     TSelf Clone();
 }

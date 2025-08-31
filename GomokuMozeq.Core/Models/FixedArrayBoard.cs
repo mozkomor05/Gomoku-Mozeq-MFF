@@ -4,7 +4,7 @@ using GomokuMozeq.Core.Hashing;
 
 namespace GomokuMozeq.Core.Models;
 
-public sealed class BoardState(Player side = Player.X) : IScanningBoardState
+public sealed class FixedArrayBoard() : IAiScannableBoard
 {
     private const int ScanRadius = 2;
     private const int BoardSize = 512;
@@ -19,7 +19,7 @@ public sealed class BoardState(Player side = Player.X) : IScanningBoardState
 
     private readonly int[] _histIdx = new int[Area];
 
-    public Player Side { get; private set; } = side;
+    public Player Side { get; private set; } = Player.X;
     public Player NextSide => Side.Opponent();
     public int Ply { get; private set; }
 
@@ -76,6 +76,18 @@ public sealed class BoardState(Player side = Player.X) : IScanningBoardState
         UpdateVisibility(FromIndex(idx), -1);
     }
 
+    public void Reset(Player startingSide = Player.X)
+    {
+        Hash = 0;
+        Ply = 0;
+        Side = startingSide;
+        Array.Clear(_cells, 0, Area);
+        Array.Clear(_visCnt, 0, Area);
+        Array.Clear(_visList, 0, Area);
+        _visSize = 0;
+        Array.Clear(_histIdx, 0, Area);
+    }
+
     private void UpdateVisibility(BoardPoint bp, int sgn)
     {
         for (var dx = -ScanRadius; dx <= ScanRadius; ++dx)
@@ -129,7 +141,7 @@ public sealed class BoardState(Player side = Player.X) : IScanningBoardState
     private static BoardPoint FromIndex(int idx)
         => new(idx % Stride - Center, idx / Stride - Center);
 
-    private BoardState(BoardState state) : this(state.Side)
+    private FixedArrayBoard(FixedArrayBoard state) : this()
     {
         Hash = state.Hash;
         Ply = state.Ply;
@@ -140,9 +152,9 @@ public sealed class BoardState(Player side = Player.X) : IScanningBoardState
         Array.Copy(state._histIdx, _histIdx, Area);
     }
 
-    public IScanningBoardState Clone()
+    public IAiScannableBoard Clone()
     {
-        return new BoardState(this);
+        return new FixedArrayBoard(this);
     }
 
     public Player GetWinner() => GetWinner(out _);

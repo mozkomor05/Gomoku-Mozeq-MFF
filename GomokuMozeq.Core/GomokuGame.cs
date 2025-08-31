@@ -3,16 +3,17 @@ using GomokuMozeq.Core.Search;
 
 namespace GomokuMozeq.Core;
 
-public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposable
+public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
+    : IAsyncDisposable where TBoard : IAiScannableBoard, new()
 {
     private IPlayer PlayerX { get; set; } = playerX ?? throw new ArgumentNullException(nameof(playerX));
     private IPlayer PlayerO { get; set; } = playerO ?? throw new ArgumentNullException(nameof(playerO));
 
-    private BoardState _board = new();
+    private TBoard _board = new();
     private CancellationTokenSource? _cts;
     private readonly SemaphoreSlim _loopLock = new(1, 1);
 
-    public IReadOnlyBoardState Board => _board;
+    public IReadOnlyBoardState Board => _board.Clone();
     public Player CurrentPlayer => _board.Side;
     public bool IsAiThinking { get; private set; }
 
@@ -90,7 +91,9 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
     public async Task StopReset(Player startingPlayer = Player.X)
     {
         await StopAsync();
-        _board = new BoardState(startingPlayer);
+        _board.Reset(startingPlayer);
+        PlayerX.OnReset(_board);
+        PlayerO.OnReset(_board);
     }
 
     public async ValueTask DisposeAsync()
@@ -113,7 +116,7 @@ public sealed class GomokuGame(IPlayer playerX, IPlayer playerO) : IAsyncDisposa
 
         MoveMade?.Invoke(this, new MoveMadeEventArgs
         {
-            Board = _board,
+            Board = _board.Clone(),
             Move = mv,
             Side = mv.Player,
             IsAi = player is AiPlayer,

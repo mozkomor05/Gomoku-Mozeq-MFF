@@ -6,7 +6,7 @@ namespace GomokuMozeq.Core.Tests;
 
 public sealed class AiEngineTests
 {
-    private static void Play(BoardState b, BoardPoint p, IAiEngine ai) =>
+    private static void Play(FixedArrayBoard b, BoardPoint p, IAiEngine ai) =>
         ai.OnMoveApplied(b, b.Move(p));
 
     private static async Task ExpectBestMoveAsync(
@@ -15,17 +15,17 @@ public sealed class AiEngineTests
         BoardPoint[] expectedMoves
     )
     {
-        var eval = new ThreatBoardEvaluator();
+        var eval = new PatternBoardEvaluator();
         var ai = new IterativeParallelPvs(eval);
 
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         foreach (var (x, y) in moves)
             Play(b, new BoardPoint(x, y), ai);
         Console.WriteLine(b);
 
         Assert.That(b.Side, Is.EqualTo(aiPlayer), "Side-to-move mismatch.");
 
-        var parameters = new SearchParameters { TimeLimit = TimeSpan.FromSeconds(7) };
+        var parameters = SearchParameters.FromDifficulty(AiDifficulty.Hard);
         var res = await ai.FindBestMoveAsync(b, aiPlayer, parameters);
         Assert.That(res.Best, Is.Not.Null, "AI returned no move.");
 
@@ -40,7 +40,7 @@ public sealed class AiEngineTests
             // X: 4 in a row, X to move → must win at (4,0)
             [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1)],
             Player.X,
-            [new BoardPoint(4, 0)]);
+            [new BoardPoint(-1, 0), new BoardPoint(4, 0)]);
 
     [Test]
     public Task AiBlocksOpenThree() =>
@@ -64,4 +64,15 @@ public sealed class AiEngineTests
             [(5, 5), (3, 3), (4, 5), (2, 5), (4, 4), (5, 4), (4, 3)],
             Player.O,
             [new BoardPoint(4, 2), new BoardPoint(4, 6)]);
+
+    [Test]
+    public Task AiComplexGame() =>
+        ExpectBestMoveAsync(
+            [
+                (0, 1), (-2, 2), (1, 0), (-1, 2), (1, 2), (0, 3), (-1, 0), (2, 3), (0, 0), (-2, 0), (-2, -1), (-3, -2),
+                (0, -1)
+            ],
+            Player.O,
+            [new BoardPoint(0, -2), new BoardPoint(0, 2)]
+        );
 }

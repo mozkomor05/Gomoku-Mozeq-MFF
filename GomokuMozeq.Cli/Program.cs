@@ -9,13 +9,13 @@ internal static class Program
 {
     private static async Task Main()
     {
-        var eval = new ThreatBoardEvaluator();
+        var eval = new PatternBoardEvaluator();
         var engine = new IterativeParallelPvs(eval);
 
         var playerX = new HumanPlayer(Player.X);
         var playerO = new AiPlayer(Player.O, engine, AiDifficulty.Hard);
 
-        await using var game = new GomokuGame(playerX, playerO);
+        await using var game = new GomokuGame<FixedArrayBoard>(playerX, playerO);
 
         game.MoveMade += (_, e) =>
         {

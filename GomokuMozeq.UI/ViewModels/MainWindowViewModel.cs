@@ -64,17 +64,18 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     private void TogglePlayerO() => IsPlayerOAi = !IsPlayerOAi;
 
     private readonly IAiEngine _aiEngine;
-    private readonly GomokuGame _game;
+    private readonly GomokuGame<FixedArrayBoard> _game;
 
     public MainWindowViewModel(IAiEngine aiEngine)
     {
         _aiEngine = aiEngine;
 
-        _game = BuildGame();
+        _game = BuildGame<FixedArrayBoard>();
         _ = _game.StartAsync();
 
         Board = _game.Board;
         UpdateFlags();
+        UpdateStatus();
     }
 
     private void OnMoveMade(object? _, MoveMadeEventArgs e)
@@ -90,7 +91,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             if (e.IsAi && e.Stats != null)
             {
                 moveEntry +=
-                    $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes]";
+                    $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes, depth {e.Stats.DepthReached}]";
             }
 
             MoveHistory.Add(moveEntry);
@@ -156,7 +157,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         UpdateFlags();
         UpdateStatus();
 
-        await Task.Delay(500);
+        await Task.Delay(200);
         _ = _game.StartAsync();
     }
 
@@ -173,9 +174,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         UpdateStatus();
     }
 
-    private GomokuGame BuildGame()
+    private GomokuGame<TBoard> BuildGame<TBoard>() where TBoard : IAiScannableBoard, new()
     {
-        var g = new GomokuGame(CreatePlayer(Player.X), CreatePlayer(Player.O));
+        var g = new GomokuGame<TBoard>(CreatePlayer(Player.X), CreatePlayer(Player.O));
         g.MoveMade += OnMoveMade;
         g.GameEnded += OnGameEnded;
         g.AiThinkingChanged += (_, v) => Ui(() =>
@@ -226,7 +227,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             if (LastAiStats != null)
             {
                 StatusText +=
-                    $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes]";
+                    $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes, depth {LastAiStats.DepthReached}]";
             }
         }
     }

@@ -26,7 +26,7 @@ public sealed class SearchParameters
         },
         AiDifficulty.Hard => new()
         {
-            MaxDepth = 6,
+            MaxDepth = 9,
             Breadth = 10,
             QuiescenceDepth = 10,
             TimeLimit = TimeSpan.FromSeconds(10)

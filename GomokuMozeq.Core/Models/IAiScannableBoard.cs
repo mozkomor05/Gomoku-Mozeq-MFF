@@ -1,6 +1,6 @@
 namespace GomokuMozeq.Core.Models;
 
-public interface IScanningBoardState : IBoardState<IScanningBoardState>
+public interface IAiScannableBoard : IBoardState<IAiScannableBoard>
 {
     int GenerateVisibleMoves(Span<BoardPoint> dst);
 }

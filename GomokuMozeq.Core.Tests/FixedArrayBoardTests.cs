@@ -3,14 +3,14 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Tests;
 
-public sealed class BoardStateTests
+public sealed class FixedArrayBoardTests
 {
     // ---------- helpers (moved from BoardTestUtils) -----------------
     private static BoardPoint Pt(int x, int y) => new(x, y);
 
-    private static BoardState BuildBoard(IEnumerable<BoardPoint> moves)
+    private static FixedArrayBoard BuildBoard(IEnumerable<BoardPoint> moves)
     {
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         foreach (var p in moves) b.Move(p);
         return b;
     }
@@ -20,7 +20,7 @@ public sealed class BoardStateTests
     [Test]
     public void MoveAndUndo_ChangesBoardAndHash()
     {
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         var initialHash = b.Hash;
         var mv = b.Move(new BoardPoint(0, 0));
 
@@ -42,7 +42,7 @@ public sealed class BoardStateTests
     [Test]
     public void WinnerDetection_FindsHorizontalFive()
     {
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         for (var x = 0; x < 5; x++)
         {
             b.Move(new BoardPoint(x, 0)); // X
@@ -55,7 +55,7 @@ public sealed class BoardStateTests
     [Test]
     public void ZobristHash_Consistent_AfterMultipleMovesAndUndos()
     {
-        var board = new BoardState();
+        var board = new FixedArrayBoard();
 
         // Keep every hash value as we apply moves
         var hashes = new List<ulong> { board.Hash };
@@ -120,7 +120,7 @@ public sealed class BoardStateTests
             Pt(0, 1), Pt(1, 1));
 
         // reach the same position but using an extra move + undo
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         b.Move(Pt(0, 0)); // X
         b.Move(Pt(1, 0)); // O
         b.Move(Pt(2, 0)); // X (to be undone)
@@ -165,7 +165,7 @@ public sealed class BoardStateTests
             null, null
         };
 
-        var b = new BoardState();
+        var b = new FixedArrayBoard();
         var hashes = new ulong[moves.Length];
         var step = -1;
 

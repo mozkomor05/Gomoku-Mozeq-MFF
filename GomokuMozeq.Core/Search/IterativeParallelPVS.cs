@@ -11,7 +11,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
     private readonly TranspositionTable _tt = new(TtSizeMb);
 
     public async Task<SearchResult> FindBestMoveAsync(
-        IScanningBoardState root,
+        IAiScannableBoard root,
         Player side,
         SearchParameters parameters,
         IProgress<SearchProgress>? progress = null,
@@ -68,8 +68,18 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
             .ConfigureAwait(false); // don’t resume on UI thread
     }
 
-    public void OnMoveApplied(IScanningBoardState newState, Move made)
+    public void OnMoveApplied(IAiScannableBoard board, Move move)
     {
-        eval.OnMoveApplied(newState, made);
+        eval.OnMoveApplied(board, move);
+    }
+
+    public void OnMoveUndone(IAiScannableBoard board, Move move)
+    {
+        eval.OnMoveUndone(board, move);
+    }
+
+    public void OnReset(IAiScannableBoard board)
+    {
+        eval.OnReset(board);
     }
 }

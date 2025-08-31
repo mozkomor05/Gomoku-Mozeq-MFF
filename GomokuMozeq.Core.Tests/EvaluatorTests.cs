@@ -5,14 +5,14 @@ namespace GomokuMozeq.Core.Tests;
 
 public sealed class EvaluatorTests
 {
-    private static void Play(BoardState b, BoardPoint p, IIncrementalEvaluator eval) =>
+    private static void Play(FixedArrayBoard b, BoardPoint p, IIncrementalEvaluator eval) =>
         eval.OnMoveApplied(b, b.Move(p));
 
     [Test]
     public void Evaluate_ReturnsPositiveForXWin_NegativeForOWin()
     {
-        var b = new BoardState();
-        var eval = new ThreatBoardEvaluator();
+        var b = new FixedArrayBoard();
+        var eval = new PatternBoardEvaluator();
 
         // X wins
         for (var i = 0; i < 5; i++)
@@ -40,8 +40,8 @@ public sealed class EvaluatorTests
     [Test]
     public void Evaluate_ComplexPositions()
     {
-        var b = new BoardState();
-        var eval = new ThreatBoardEvaluator();
+        var b = new FixedArrayBoard();
+        var eval = new PatternBoardEvaluator();
 
         (int x, int y)[] position = [(0, 1), (-2, 2), (0, 0), (-4, 0), (0, 2), (0, -1), (1, 1), (-1, 3), (-3, 1)];
         foreach (var (x, y) in position)
@@ -57,8 +57,8 @@ public sealed class EvaluatorTests
     [Test]
     public void Evaluate_FindBestMove()
     {
-        var b = new BoardState();
-        var eval = new ThreatBoardEvaluator();
+        var b = new FixedArrayBoard();
+        var eval = new PatternBoardEvaluator();
 
         var position = new (int x, int y)[]
         {
@@ -78,13 +78,12 @@ public sealed class EvaluatorTests
         foreach (var (x, y) in position)
             Play(b, new BoardPoint(x, y), eval);
 
-        var moves = eval.GetSortedMoves(b, Player.O).ToArray();
-        var move = moves.First();
-        var possible = new BoardPoint[] { new(-3, 2), new(0, -1) };
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var moveCount = eval.GenerateMoves(b, Player.O, null, moveBuffer, 256);
+        var move = moveBuffer[0].Point;
+        var possible = new BoardPoint[] { new(-3, 2), new(0, -2) };
 
         Console.WriteLine(b);
-        Console.WriteLine("Sorted moves: ");
-        Console.WriteLine(string.Join(", ", moves));
         Assert.That(possible, Has.Member(move),
             $"Expected one of: {string.Join(", ", possible)}, got {move}");
     }

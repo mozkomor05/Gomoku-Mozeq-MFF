@@ -4,14 +4,14 @@ using GomokuMozeq.Core.Models;
 namespace GomokuMozeq.Core.Search;
 
 internal sealed class SearchContext(
-    IScanningBoardState root,
+    IAiScannableBoard root,
     Player side,
     SearchParameters par,
     IIncrementalEvaluator eval,
     TranspositionTable tt,
     CancellationToken tok)
 {
-    public IScanningBoardState Root { get; } = root;
+    public IAiScannableBoard Root { get; } = root;
     public Player RootSide { get; } = side;
     public SearchParameters Par { get; } = par;
     public IIncrementalEvaluator Eval { get; } = eval;

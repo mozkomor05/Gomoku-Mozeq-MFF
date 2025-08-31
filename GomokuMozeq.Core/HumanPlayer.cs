@@ -26,7 +26,13 @@ public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
 
     public void OnOpponentMove(IReadOnlyBoardState state, Move mv)
     {
-        if (ai != null && state is IScanningBoardState aiState)
+        if (ai != null && state is IAiScannableBoard aiState)
             ai.OnMoveApplied(aiState, mv);
+    }
+
+    public void OnReset(IReadOnlyBoardState board)
+    {
+        if (ai != null && board is IAiScannableBoard aiState)
+            ai.OnReset(aiState);
     }
 }
