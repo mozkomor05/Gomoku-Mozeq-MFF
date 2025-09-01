@@ -15,6 +15,7 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
     private readonly byte[] _cells = new byte[Area];
     private readonly byte[] _visCnt = new byte[Area];
     private readonly int[] _visList = new int[Area];
+    private readonly int[] _visPos = Enumerable.Repeat(-1, Area).ToArray();
     private int _visSize;
 
     private readonly int[] _histIdx = new int[Area];
@@ -88,7 +89,7 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
         Array.Clear(_histIdx, 0, Area);
     }
 
-    private void UpdateVisibility(BoardPoint bp, int sgn)
+    private void UpdateVisibility(BoardPoint bp, sbyte sgn)
     {
         for (var dx = -ScanRadius; dx <= ScanRadius; ++dx)
         for (var dy = -ScanRadius; dy <= ScanRadius; ++dy)
@@ -99,16 +100,19 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
             var newCnt = _visCnt[idx] + sgn;
             _visCnt[idx] = (byte)newCnt;
 
-            if (sgn > 0 && newCnt == 1) // became visible
+            if (sgn > 0 && newCnt == 1)
+            {
+                _visPos[idx] = _visSize;
                 _visList[_visSize++] = idx;
+            }
             else if (sgn < 0 && newCnt == 0) // no longer visible
             {
-                for (var i = 0; i < _visSize; ++i)
-                    if (_visList[i] == idx)
-                    {
-                        _visList[i] = _visList[--_visSize];
-                        break;
-                    }
+                var pos = _visPos[idx];
+                var lastIdx = _visList[--_visSize];
+
+                _visList[pos] = lastIdx;
+                _visPos[lastIdx] = pos;
+                _visPos[idx] = -1;
             }
         }
     }

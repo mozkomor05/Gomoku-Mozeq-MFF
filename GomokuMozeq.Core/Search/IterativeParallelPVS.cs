@@ -9,6 +9,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
 {
     private const int TtSizeMb = 256;
     private readonly TranspositionTable _tt = new(TtSizeMb);
+    private readonly Random _random = new();
 
     public async Task<SearchResult> FindBestMoveAsync(
         IAiScannableBoard root,
@@ -21,9 +22,10 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
             {
                 token.ThrowIfCancellationRequested();
 
-                if (root.Ply == 0)
+                var openingMove = GetOpeningMove(root, side);
+                if (openingMove != null)
                 {
-                    return new SearchResult(new Move(new BoardPoint(0, 0), side), new SearchStatistics());
+                    return new SearchResult(openingMove, new SearchStatistics());
                 }
 
                 using var timeoutCts = new CancellationTokenSource(parameters.TimeLimit);
@@ -81,5 +83,33 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
     public void OnReset(IAiScannableBoard board)
     {
         eval.OnReset(board);
+    }
+
+    private Move? GetOpeningMove(IAiScannableBoard board, Player side)
+    {
+        if (board.Ply == 0)
+        {
+            return new Move(new BoardPoint(0, 0), side);
+        }
+
+        if (board.Ply == 1)
+        {
+            var lastMove = board.LastMove;
+            if (lastMove == null) return null;
+
+            var center = lastMove.Value.Point;
+            var diagonalMoves = new[]
+            {
+                new BoardPoint(center.X - 1, center.Y - 1),
+                new BoardPoint(center.X + 1, center.Y - 1),
+                new BoardPoint(center.X - 1, center.Y + 1),
+                new BoardPoint(center.X + 1, center.Y + 1)
+            };
+
+            var chosenPoint = diagonalMoves[_random.Next(diagonalMoves.Length)];
+            return new Move(chosenPoint, side);
+        }
+
+        return null;
     }
 }
