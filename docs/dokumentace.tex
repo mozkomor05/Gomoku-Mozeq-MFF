@@ -12,6 +12,7 @@
 \usepackage{bm}
 \usepackage{booktabs}
 \usepackage{caption}
+\usepackage{fvextra}
 \usepackage{csquotes}
 \usepackage{dcolumn}
 \usepackage{floatrow}
@@ -26,7 +27,7 @@
 
 \usepackage[natbib,style=iso-numeric,sorting=none]{biblatex}
 
-\title{GomokuMozeq -- Engine pro piškvorky}
+\title{GomokuMozeq – engine pro piškvorky}
 \author{David Moškoř}
 \date{\today}
 
@@ -36,21 +37,21 @@
 \begin{center}
 \phantom{.}
 \vfill
-{\huge\bf\@title\par}
+{\huge\bfseries\@title\par}
 \vspace{1mm}
-{\Large{Dokumentace k zápočtovému programu
-z předmětu Programování 2}\par}
+{\Large Dokumentace k zápočtovému programu
+z předmětu Programování~2\par}
 \vspace{8mm}
 {\Large\@author\\}
-{\Large{1. ročník Bc. studia, obor IPP}\\}
-{\Large{letní semestr 2024/2025}\\}
+{\Large 1.~ročník Bc. studia, obor IPP\\}
+{\Large letní semestr~2024/2025\\}
 \vspace{10mm}
 {\Large\@date\\}
 \vfill
 \end{center}
 
 \section*{Zadání}
-Cílem projektu je implementace výkonného herního enginu pro piškvorky (Gomoku) s~grafickým uživatelským rozhraním. Engine využívá pokročilé algoritmy prohledávání herního stromu včetně Principal Variation Search (PVS), paralelního prohledávání a přírůstkového vyhodnocování pozic. Hra se hraje na nekonečné dynamické desce, která se automaticky přizpůsobuje rozsahu tahů. Projekt je implementován v~jazyce C\# s~využitím frameworku Avalonia UI pro multiplatformní grafické rozhraní a podporuje jak konzolový, tak GUI režim.
+Cílem projektu je implementace výkonného herního enginu pro piškvorky (Gomoku) s~grafickým uživatelským rozhraním. Engine využívá pokročilé algoritmy prohledávání herního stromu, včetně Principal-Variation Search (PVS), paralelního prohledávání a přírůstkového vyhodnocování pozic. Hra probíhá na nekonečné dynamické desce, která se automaticky přizpůsobuje rozsahu tahů. Projekt je implementován v~jazyce C\# s~využitím frameworku Avalonia UI pro multiplatformní grafické rozhraní a podporuje jak konzolový, tak GUI režim.
 \vfill
 \makeatother
 \newpage
@@ -59,15 +60,15 @@ Cílem projektu je implementace výkonného herního enginu pro piškvorky (Gomo
 
 \chapter*{Úvod}
 \addcontentsline{toc}{chapter}{Úvod}
-Piškvorky (Gomoku) jsou strategická desková hra pro dva hráče, jejíž cílem je vytvořit nepřerušenou řadu pěti vlastních symbolů. Tento projekt rozšiřuje klasickou hru o~implementaci na nekonečné dynamické hrací ploše.
+Piškvorky (Gomoku) jsou strategická desková hra pro dva hráče, jejímž cílem je vytvořit nepřerušenou řadu pěti vlastních symbolů. Tento projekt rozšiřuje klasickou hru o~implementaci na nekonečné dynamické hrací ploše.
 
-Jádrem projektu je implementace silného herního enginu využívajícího paralelní verzi algoritmu Principal Variation Search s~iterativním prohlubováním, transpoziční tabulkou a sofistikovanou heuristickou funkcí založenou na analýze hrozeb. Engine je navržen s~důrazem na výkon a modularitu, což umožňuje snadné rozšíření o~další optimalizace.
+Jádrem projektu je implementace silného herního enginu využívajícího paralelní verzi algoritmu Principal-Variation Search s~iterativním prohlubováním, transpoziční tabulkou a sofistikovanou heuristickou funkcí založenou na analýze hrozeb. Engine je navržen s~důrazem na výkon a modularitu, což umožňuje snadné rozšiřování o~další optimalizace.
 
 Dokumentace je strukturována následovně:
 \begin{enumerate}
-    \item \textbf{Uživatelská část:} Instalace, spuštění a ovládání programu
-    \item \textbf{Ukázka použití:} Snímky obrazovky a příklady her
-    \item \textbf{Programátorská část:} Architektura, algoritmy a implementační detaily
+    \item \textbf{Uživatelská část:} instalace, spuštění a ovládání programu,
+    \item \textbf{Ukázka použití:} snímky obrazovky a příklady her,
+    \item \textbf{Programátorská část:} architektura, algoritmy a implementační detaily.
 \end{enumerate}
 
 \chapter{Uživatelská část}
@@ -75,9 +76,9 @@ Dokumentace je strukturována následovně:
 \section{Požadavky a instalace}
 Projekt vyžaduje:
 \begin{itemize}
-    \item .NET 8.0 SDK nebo novější
-    \item Operační systém: Windows, Linux nebo macOS
-    \item Nároky na RAM a CPU jsou závislé na konfiguraci hledání a nebyly testovány, ale běžný moderní počítač by měl být dostačující
+    \item .NET 8.0 SDK nebo novější,
+    \item operační systém Windows, Linux nebo macOS,
+    \item nároky na RAM a CPU závisejí na nastavené hloubce vyhledávání; běžný moderní počítač však zpravidla postačí.
 \end{itemize}
 
 \subsection{Kompilace projektu}
@@ -89,14 +90,12 @@ dotnet build -c Release
 \section{Spuštění programu}
 
 \subsection{Grafické rozhraní (GUI)}
-Pro spuštění s~grafickým uživatelským rozhraním:
 \begin{minted}{bash}
 cd GomokuMozeq.UI
 dotnet run -c Release
 \end{minted}
 
 \subsection{Konzolový režim}
-Pro spuštění v~konzoli:
 \begin{minted}{bash}
 cd GomokuMozeq.Cli
 dotnet run -c Release
@@ -106,30 +105,32 @@ dotnet run -c Release
 
 \subsection{GUI režim}
 \begin{itemize}
-    \item \textbf{Myš:}
-    \begin{itemize}
-        \item Levé tlačítko myši -- umístění symbolu na hrací plochu
-        \item Menu v pravé části okna -- nastavení obtížnosti, konfigurace hráčů (člověk/AI), restart hry apod.
-    \end{itemize}
-    \item \textbf{Klávesnice:}
-    \begin{itemize}
-        \item Šipky -- posun zobrazení hrací plochy
-        \item \texttt{F1} (resp. \texttt{F2}) -- Přepínač mezi počítačem a člověkem pro hráče X (resp. O)
-    \end{itemize}
-    \item \textbf{Ovládací prvky:}
-    \begin{itemize}
-        \item Výběr obtížnosti AI (Easy/Medium/Hard)
-        \item Přepínač hráče (Human/AI)
-        \item Tlačítko Reset pro restart hry
-    \end{itemize}
+    \item \textbf{Myš}
+          \begin{itemize}
+              \item levé tlačítko – umístění symbolu;
+              \item nabídka v pravé části okna – nastavení obtížnosti, konfigurace hráčů (člověk/AI), restart hry apod.
+          \end{itemize}
+    \item \textbf{Klávesnice}
+          \begin{itemize}
+              \item šipky – posun zobrazení hrací plochy;
+              \item \texttt{F1} (resp.~\texttt{F2}) – přepnutí mezi počítačem a člověkem pro hráče X (resp.~O).
+          \end{itemize}
+    \item \textbf{Ovládací prvky}
+          \begin{itemize}
+              \item výběr obtížnosti AI (Easy/Medium/Hard);
+              \item přepínač hráče (Human/AI);
+              \item tlačítko \textbf{Reset} pro restart hry.
+          \end{itemize}
 \end{itemize}
 
 \subsection{Konzolový režim}
-Tahy se zadávají ve formátu \texttt{x y}, kde \texttt{x} a \texttt{y} jsou souřadnice na desce. Například:
+Tahy se zadávají ve formátu \texttt{x y}, kde \texttt{x} a~\texttt{y} jsou souřadnice na desce, např.:
 \begin{minted}{text}
 Enter move as "col row" (or q to quit): 0 0
 Enter move as "col row" (or q to quit): 1 1
 \end{minted}
+
+\chapter{Ukázka použití}
 
 
 \chapter{Programátorská část}
@@ -138,43 +139,43 @@ Enter move as "col row" (or q to quit): 1 1
 Projekt je rozdělen do několika řešení:
 
 \subsection{GomokuMozeq.Core}
-Jádro enginu obsahující:
+Jádro enginu obsahuje:
 \begin{itemize}
-    \item \texttt{Models/} -- datové struktury (\texttt{BoardState}, \texttt{Move}, \texttt{Player})
-    \item \texttt{Search/} -- algoritmy prohledávání (\texttt{IterativeParallelPVS}, \texttt{RootSearcher})
-    \item \texttt{Eval/} -- vyhodnocovací funkce (\texttt{ThreatBoardEvaluator}, \texttt{ThreatAnalyzer})
-    \item \texttt{Hashing/} -- Zobrist hashing pro transpoziční tabulku
+    \item \texttt{Models/} – datové struktury (\texttt{FixedArrayBoard}, \texttt{Move}, \texttt{Player}),
+    \item \texttt{Search/} – algoritmy prohledávání (\texttt{IterativeParallelPVS}, \texttt{RootSearcher}),
+    \item \texttt{Eval/} – vyhodnocovací funkce (\texttt{PatternBoardEvaluator}, \texttt{PatternsTable}),
+    \item \texttt{Hashing/} – Zobristovo hashování pro transpoziční tabulku.
 \end{itemize}
 
 \subsection{GomokuMozeq.UI}
-Grafické rozhraní postavené na Avalonia UI:
+Grafické rozhraní postavené na~Avalonia UI:
 \begin{itemize}
-    \item \texttt{Controls/InfiniteGomokuBoard.cs} -- vlastní komponenta pro nekonečnou desku
-    \item \texttt{ViewModels/} -- MVVM view modely
-    \item \texttt{Views/} -- XAML definice uživatelského rozhraní
+    \item \texttt{Controls/InfiniteGomokuBoard.cs} – vlastní komponenta pro „nekonečnou“ desku,
+    \item \texttt{ViewModels/} – MVVM view-modely,
+    \item \texttt{Views/} – XAML definice rozhraní.
 \end{itemize}
 
 \subsection{GomokuMozeq.Cli}
-Konzolová aplikace s~minimalistickým rozhraním pro testování a ladění.
+Konzolová aplikace s minimalistickým rozhraním určeným k testování a ladění.
 
 \section{Reprezentace herní desky}
 
 \subsection{Dynamická nekonečná deska}
-Jádro pracuje s~rozhraním \texttt{IScanningBoardState}, které definuje operace pro manipulaci s~nekonečnou deskou. Jeho implementace se nachází v~třídě \texttt{FixedArrayBoard}, která využívá pevně alokované pole o velikosti 512×512 a podporuje stejně velkou hrací plochu. Lze dokázat, že hra Gomoku je výherní pro prvního hráče při optimální strategii, proto jsem usoudil, že tato velikost by s největší pravděpodobností neměla být při žádné praktické hře překročena. Takto implementovaná deska je mnohem výkonější než implementace využívající dynamické datové struktury (např. slovníky nebo množiny), která se nachází ve třídě \texttt{DynamicBoard}. Při testech na mém počítači jsem naměřil až osminásobné zrychlení při prohledávání do hloubky 7. 
+Jádro pracuje s rozhraním \texttt{IScanningBoardState}, které definuje operace pro manipulaci s nekonečnou deskou. Implementace se nachází ve třídě \texttt{FixedArrayBoard}, jež využívá pevně alokované pole o velikosti 512 × 512 a podporuje stejně velkou hrací plochu. Jelikož je dokázáno, že Gomoku je při optimální strategii vyhratelné pro prvního hráče, usoudil jsem, že tuto velikost pravděpodobně žádná praktická hra nepřekročí. Takto implementovaná deska je výrazně výkonnější než verze využívající dynamické datové struktury (např.~slovníky či množiny) ve třídě \texttt{DynamicBoard}. Při testech na mém počítači jsem naměřil až osminásobné zrychlení při prohledávání do hloubky 7. 
 
 \begin{minted}[breaklines]{csharp}
 public sealed class FixedArrayBoard() : IAiScannableBoard
 {
     private const int BoardSize = 512;
-    private const int Center = BoardSize / 2;
-    private const int Stride = BoardSize;
-    private const int Area = BoardSize * BoardSize;
+    private const int Center    = BoardSize / 2;
+    private const int Stride    = BoardSize;
+    private const int Area      = BoardSize * BoardSize;
 
-    private readonly byte[] _cells = new byte[Area];
-    private readonly byte[] _visCnt = new byte[Area];
-    private readonly int[] _visList = new int[Area];
+    private readonly byte[] _cells   = new byte[Area];
+    private readonly byte[] _visCnt  = new byte[Area];
+    private readonly int[]  _visList = new int[Area];
     private int _visSize;
-    
+
     private static int ToIndex(int x, int y)
     {
         int ix = x + Center, iy = y + Center;
@@ -184,7 +185,8 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
         return iy * Stride + ix;
     }
 
-    public Player this[BoardPoint p] => (Player)_cells[ToIndex(p.X, p.Y)];
+    public Player this[BoardPoint p] 
+        => (Player)_cells[ToIndex(p.X, p.Y)];
 
     // ...
 }
@@ -193,28 +195,30 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
 \subsection{Viditelné tahy}
 Pro efektivní generování tahů se inkrementálně udržuje seznam viditelných políček:
 \begin{itemize}
-    \item Políčko je viditelné, pokud je ve vzdálenosti maximálně 2 od nějakého tahu
-    \item Seznam se aktualizuje přírůstkově při každém tahu/vrácení
-    \item Výrazně redukuje počet kandidátních tahů (kterých je teoreticky nekonečně mnoho)
+    \item políčko je viditelné, pokud je ve vzdálenosti nejvýše 2 od již provedeného tahu;
+    \item seznam se aktualizuje při každém provedení či vrácení tahu;
+    \item výsledkem je výrazné snížení počtu kandidátních tahů (teoreticky nekonečného).
 \end{itemize}
 
 \section{Algoritmy prohledávání}
 
-\subsection{Principal Variation Search (PVS)}
-Implementace využívá vylepšenou variantu alpha-beta prohledávání:
+\subsection{Principal-Variation Search (PVS)}
 \begin{enumerate}
-    \item První tah (předpokládaná nejlepší varianta) se prohledává s~plným oknem $[\alpha, \beta]$
-    \item Zbývající tahy se prohledávají s~nulovým oknem $[\alpha, \alpha+1]$
-    \item Při selhání nulového okna se provádí re-search s~plným oknem
+    \item První tah (předpokládaně nejlepší) se prohledává s plným
+          oknem $[\alpha,\beta]$.
+    \item Zbývající tahy se prohledávají s nulovým oknem $[\alpha,\alpha+1]$.
+    \item Při selhání nulového okna se provádí opakované prohledání
+          s plným oknem.
 \end{enumerate}
 
 \begin{minted}[breaklines]{csharp}
-private double Pvs(IAiScannableBoard b, int depth, double alpha, double beta, Player side, bool inQ = false)
+private double Pvs(IAiScannableBoard b, int depth,
+                   double alpha, double beta,
+                   Player side, bool inQ = false)
 {
     // ...
 
     var i = 0;
-
     foreach (var mv in moveEnum)
     {
         b.Move(mv);
@@ -222,15 +226,20 @@ private double Pvs(IAiScannableBoard b, int depth, double alpha, double beta, Pl
 
         double score;
         if (i == 0)
-            score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent(), inQ);
+            score = -Pvs(b, depth - 1,
+                         -beta, -alpha,
+                         side.Opponent(), inQ);
         else
         {
-            // zero-width search first
-            score = -Pvs(b, depth - 1, -alpha - 1, -alpha, side.Opponent(), inQ);
+            // nejprve zero-width search
+            score = -Pvs(b, depth - 1,
+                         -alpha - 1, -alpha,
+                         side.Opponent(), inQ);
             if (score > alpha && score < beta)
-                score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent(), inQ);
+                score = -Pvs(b, depth - 1,
+                             -beta, -alpha,
+                             side.Opponent(), inQ);
         }
-
         i++;
 
         b.Undo();
@@ -243,54 +252,127 @@ private double Pvs(IAiScannableBoard b, int depth, double alpha, double beta, Pl
 \end{minted}
 
 \subsection{Iterativní prohlubování}
-Engine postupně zvyšuje hloubku prohledávání od 1 do maximální hloubky:
+Engine postupně zvyšuje hloubku prohledávání od 1 do maximální hodnoty:
 \begin{itemize}
-    \item Umožňuje kdykoliv přerušit výpočet s~nejlepším dosud nalezeným tahem
-    \item Zlepšuje řazení tahů pro hlubší iterace
-    \item Poskytuje průběžnou zpětnou vazbu o~postupu výpočtu
+    \item výpočet lze kdykoli přerušit a použít nejlepší dosud nalezený tah;
+    \item vyšší iterace využívají informace z mělkých iterací k lepšímu řazení tahů;
+    \item uživatel dostává průběžnou zpětnou vazbu o postupu výpočtu.
 \end{itemize}
 
 \section{Transpoziční tabulka}
-Transpoziční tabulka (\emph{TT}) uchovává dříve spočítaná ohodnocení stavů, čímž zabraňuje opakovanému vyhodnocování totožných (nebo ekvivalentních) pozic. Načítání výsledků z~TT tak zrychluje prohledávání.
 
-\subsection{Zobrist hashing}
-Klíčem do TT je \textbf{Zobristův hash}, jenž se sestavuje XORováním náhodných 64bitových hodnot přiřazených každému možnému obsazení políčka (\emph{X}, \emph{O} či prázdné). Test ekvivalence dvou stavů pak vyžaduje pouze porovnání jednoho 64bitového čísla.
+Transpoziční tabulka (TT) ukládá dříve spočtená ohodnocení stavů
+a zabraňuje tak opakovanému vyhodnocování totožných pozic.
 
-Pro generování pesudonáhodných klíčů se využívá algoritmus \texttt{SplitMix64}:
+\subsection{Zobristovo hashování}
+Klíčem do TT je \textbf{Zobristův hash}, vznikající XOR-ováním náhodných
+64bitových hodnot přiřazených každému možnému obsazení políčka
+(X, O nebo prázdné). Porovnání dvou stavů pak vyžaduje pouze
+porovnání jediného 64bitového čísla.
 
-\subsection{Flagy a význam UPPERBOUND/LOWERBOUND}
-V~TT jsou kromě ohodnocení a hloubky uloženy také \emph{flagy}:
+Pro generování pseudonáhodných klíčů se používá algoritmus \texttt{SplitMix64}.
+
+\subsection{Flagy a význam \texttt{UPPERBOUND}/\texttt{LOWERBOUND}}
+V TT jsou kromě ohodnocení a hloubky uloženy i \emph{flagy}:
 \begin{itemize}
-    \item \texttt{EXACT} – uložené ohodnocení je přesné pro danou hloubku.
-    \item \texttt{UPPERBOUND} – hodnota představuje horní mez (skutečné ohodnocení může být vyšší).
-    \item \texttt{LOWERBOUND} – hodnota odpovídá dolní mezi (skutečné ohodnocení může být nižší).
+    \item \texttt{EXACT} – uložené ohodnocení je přesné pro danou hloubku;
+    \item \texttt{UPPERBOUND} – hodnota představuje horní mez 
+          (skutečné ohodnocení může být vyšší);
+    \item \texttt{LOWERBOUND} – hodnota představuje dolní mez 
+          (skutečné ohodnocení může být nižší).
 \end{itemize}
-Tyto příznaky informují, jak interpretovat hodnotu při pozdějším využití údajů z~TT.
 
-\section{Vyhodnocovací funkce}
+\section{Heuristická funkce}
+Heuristická funkce hodnotí pozici v koncovém uzlu prohledávání.
+Musí být zároveň rychlá a co nejpřesněji odrážet skutečnou sílu pozice.
 
-Pro efektivitu se vyhodnocení pozice aktualizuje přírůstkově:
-\begin{enumerate}
-    \item Při tahu se přepočítají pouze hrozby v~ovlivněných liniích
-    \item Celkové skóre se upraví o~rozdíl
-    \item Složitost O(1) místo O(n) pro kompletní přepočet
-\end{enumerate}
+Zvolil jsem \emph{inkrementální} vyhodnocování, které při každém
+provedeném (a vráceném) tahu aktualizuje skóre pozice v~čase $O(1)$,
+a vyhýbá se tak nákladnému opětovnému procházení celé desky.
+
+Heuristika používá \emph{statickou} třídu \texttt{PatternsTable},
+která předpočítá hrozby a jejich skóre pro všechny možné kombinace
+řad devíti políček – celkem $3^{9}=19\,683$ variant. Tyto informace
+jsou uloženy v poli na indexu, který jednoznačně určuje konkrétní řadu.
+
+Při každém tahu se vyhodnocují čtyři směry
+(horizontální, vertikální a dvě diagonály).
+Z nich se sestaví řady, zakódují se do indexů a z předpočítaného
+pole se načtou příslušné hrozby a skóre. Celkové ohodnocení pozice
+je rozdíl součtu skóre obou hráčů.
+
+\section{Řazení tahů}
+Kvalitní řazení tahů je pro efektivitu alpha-beta prohledávání klíčové,
+protože přímo ovlivňuje počet beta-ořezů.
+
+Reprezentace desky udržuje \emph{seznam viditelných tahů} –
+pole blízká aktuálnímu obsazení, která mohou být takticky relevantní.
+
+Při generování se pro každé viditelné pole simuluje tah obou hráčů,
+sestaví se stejné čtyři řady jako při hodnocení
+a z \texttt{PatternsTable} se načtou hrozby a jejich typy.
+Tah se zařadí do \emph{přihrádky} podle priority, např.:
+\begin{itemize}
+    \item řada pěti,
+    \item blok soupeřovy řady pěti,
+    \item otevřená čtyřka,
+    \item blok otevřené čtyřky,
+    \item dvojitá hrozba,
+    \item blok dvojité hrozby,
+    \item taktický tah,
+    \item tichý tah.
+\end{itemize}
+
+\section{Quiescence Search}
+Heuristická funkce může podhodnotit takticky komplexní pozice
+(\emph{horizon effect}). Proto jsem implementoval
+\emph{Quiescence Search}, které se aktivuje v listových uzlech
+a pokračuje pouze „agresivními“ tahy, dokud nezůstanou
+pouze \emph{tiché} tahy (tj. takové, jež nevytvářejí okamžité hrozby).
+
+\section{Jazykové konstrukce a optimalizace}
+Pro dosažení vysokého výkonu bylo nutné mít detailní kontrolu nad pamětí,
+což je v C\# obtížnější. Vyhýbám se tedy konstrukcím,
+které generují zbytečné alokace (např.~\texttt{IEnumerable<T>} a LINQ),
+a používám pevně alokovaná pole, \texttt{Span<T>} a~\texttt{stackalloc}.
+Tyto postupy mohou ve vysokoúrovňovém jazyce působit zastarale,
+avšak výrazně zvyšují rychlost.
 
 \section{Možná budoucí vylepšení}
 \begin{itemize}
-\item \textbf{Rozšíření do rychlejšího jazyka (např. C++):} Pro větší herní desky a hlubší úrovně vyhledávání může být CSharp s GC limitující. Klíčové výpočetní části by se daly implementovat v C++ nebo Rustu, což by mohlo výrazně zrychlit výpočty.
-\item \textbf{Paralelní vyhledávání (Lazy SMP):} Pro využití více jader procesoru lze implementovat paralelní vyhledávání. Jedním z přístupů je vytvoření kopií vyhledávacího stromu, které sdílejí transpoziční tabulku, což může vést ke zkrácení celkové doby výpočtu.
-\item \textbf{Vylepšená heuristika:} Možnosti zahrnují detailnější analýzy, kde se hodnotí například simultánní hrozby (tzv. "threat space search") nebo využití strojového učení k~naučení hodnotících funkcí na základě velkého množství herních dat.
-\item \textbf{Late Move Reductions:} Namísto pevně nastaveného omezování vybraných tahů (\texttt{AI\_BREADTH}) lze uvažovat o dynamickém redukování méně slibných tahů v pozdějších fázích prohledávání. Tato technika, známá jako Late Move Reductions, může snížit počet prohledávaných uzlů v hlubokých větvích vyhledávacího stromu a zároveň zabránit zbytečnému ořezání potenciálně silných tahů.
-\item \textbf{Více uživatelských funkcí:} Přidání režimu pro analýzu partií, databáze zahájení a online multiplayeru by mohlo zvýšit využitelnost a atraktivitu aplikace.
+    \item \textbf{Přepis výpočetně náročných částí do rychlejšího jazyka} 
+          (např.~C++ nebo Rust) – GC v~C\# může být limitující zejména
+          pro větší desky a hlubší vyhledávání.
+    \item \textbf{Vylepšená heuristika} – detailnější „threat-space search“
+          nebo využití strojového učení ke kvantitativnímu odhadu pozic.
+    \item \textbf{Late-Move Reductions} – dynamické zmenšování hloubky
+          u méně slibných tahů v pozdějších fázích vyhledávání.
+    \item \textbf{Killer-moves heuristika} – preferenční zpracování tahů,
+          které v minulosti vedly k beta-ořezu.
+    \item \textbf{Rozšíření uživatelských funkcí} – režim analýzy partií,
+          databáze zahájení, on-line multiplayer, SWAP2 zahájení apod.
 \end{itemize}
 
 \chapter{Závěr}
 
-Projekt GomokuMozeq představuje plnohodnotnou implementaci enginu pro piškvorky s~moderním grafickým rozhraním. Využití pokročilých algoritmů jako Principal Variation Search, transpoziční tabulky a přírůstkového vyhodnocování zajišťuje vysoký výkon a sílu hry.
+Projekt \emph{GomokuMozeq} představuje plnohodnotnou implementaci
+enginu pro piškvorky s moderním grafickým rozhraním. Využití pokročilých
+algoritmů, jako jsou Principal-Variation Search, transpoziční tabulky
+a přírůstkové vyhodnocování, zajišťuje vysoký výkon i sílu hry.
 
-Přepis z~původní Python implementace do C\# přinesl nejen výrazné zrychlení, ale také lepší strukturu kódu a možnosti rozšíření. Modularní architektura umožňuje snadné experimentování s~různými vyhodnocovacími funkcemi, vyhledávacími algoritmy i reprezentacemi herní desky.
+Přepis původní implementace z Pythonu do C\# přinesl nejen výrazné
+zrychlení, ale také lepší strukturu kódu a větší možnosti rozšíření.
+\emph{Modulární} architektura umožňuje snadné experimentování
+s různými heuristikami, algoritmy i reprezentacemi desky.
+Engine je schopen prohledat přibližně 200 000 uzlů za sekundu;
+dostat se řádově výše je však obtížné. Největší výzvou byla v C\#
+snaha o dostatečnou kontrolu nad \emph{alokací} paměti
+a minimalizaci vlivu garbage-collectoru, což zároveň omezilo využití
+některých moderních konstrukcí.
 
-Engine je schopen konzistentně porážet průměrné až pokročilé lidské hráče a představuje solidní základ pro další výzkum a vývoj v~oblasti herních algoritmů. Projekt splnil stanovené cíle a poskytuje praktickou ukázku aplikace teoretických konceptů z~oblasti umělé inteligence a herní teorie.
+Engine konzistentně poráží průměrné až pokročilé lidské hráče
+a představuje solidní základ pro další výzkum a vývoj
+v oblasti herních algoritmů. Projekt splnil stanovené cíle
+a demonstruje praktické využití teoretických konceptů ze záladních algoritmů a datových struktur.
 
 \end{document}
