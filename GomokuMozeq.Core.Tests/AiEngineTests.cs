@@ -6,7 +6,7 @@ namespace GomokuMozeq.Core.Tests;
 
 public sealed class AiEngineTests
 {
-    private static void Play(FixedArrayBoard b, BoardPoint p, IAiEngine ai) =>
+    private static void Play(FixedArrayBoard b, BoardPoint p, IAiEngine<FixedArrayBoard> ai) =>
         ai.OnMoveApplied(b, b.Move(p));
 
     private static async Task ExpectBestMoveAsync(
@@ -15,8 +15,8 @@ public sealed class AiEngineTests
         BoardPoint[] expectedMoves
     )
     {
-        var eval = new PatternBoardEvaluator();
-        var ai = new IterativeParallelPvs(eval);
+        var eval = new PatternBoardEvaluator<FixedArrayBoard>();
+        var ai = new IterativeParallelPvs<FixedArrayBoard>(eval);
 
         var b = new FixedArrayBoard();
         foreach (var (x, y) in moves)

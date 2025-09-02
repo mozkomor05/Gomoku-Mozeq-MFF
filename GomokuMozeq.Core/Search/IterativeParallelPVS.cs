@@ -5,14 +5,15 @@ using System.Threading;
 
 namespace GomokuMozeq.Core.Search;
 
-public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
+public sealed class IterativeParallelPvs<TBoard>(IIncrementalEvaluator<TBoard> eval)
+    : IAiEngine<TBoard> where TBoard : IAiScannableBoard<TBoard>
 {
     private const int TtSizeMb = 256;
     private readonly TranspositionTable _tt = new(TtSizeMb);
     private readonly Random _random = new();
 
     public async Task<SearchResult> FindBestMoveAsync(
-        IAiScannableBoard root,
+        TBoard root,
         Player side,
         SearchParameters parameters,
         IProgress<SearchProgress>? progress = null,
@@ -31,7 +32,7 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                 using var timeoutCts = new CancellationTokenSource(parameters.TimeLimit);
                 using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(token, timeoutCts.Token);
 
-                var ctx = new SearchContext(root, side, parameters, eval, _tt, linkedCts.Token);
+                var ctx = new SearchContext<TBoard>(root, side, parameters, eval, _tt, linkedCts.Token);
 
                 Move? lastCompletedBest = null;
                 var totalSw = Stopwatch.StartNew();
@@ -39,19 +40,21 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
                 for (var depth = 1; depth <= parameters.MaxDepth && !timeoutCts.IsCancellationRequested; depth++)
                 {
                     var iterSw = Stopwatch.StartNew();
-                    var rootSearcher = new RootSearcher(ctx, depth);
+                    var rootSearcher = new RootSearcher<TBoard>(ctx, depth);
 
                     var mv = rootSearcher.Search(out var bestScore);
                     token.ThrowIfCancellationRequested();
 
                     if (mv != null)
+                    {
                         lastCompletedBest = mv;
 
-                    ctx.Stats.DepthReached = depth;
-                    ctx.Stats.LastIterMs = iterSw.Elapsed.TotalMilliseconds;
-                    ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
+                        ctx.Stats.DepthReached = depth;
+                        ctx.Stats.LastIterMs = iterSw.Elapsed.TotalMilliseconds;
+                    }
 
                     progress?.Report(new SearchProgress(depth,
+                        ctx.Stats.SelDepthReached,
                         ctx.Stats.LastIterMs,
                         ctx.Stats.Nodes,
                         mv));
@@ -70,22 +73,22 @@ public sealed class IterativeParallelPvs(IIncrementalEvaluator eval) : IAiEngine
             .ConfigureAwait(false); // don’t resume on UI thread
     }
 
-    public void OnMoveApplied(IAiScannableBoard board, Move move)
+    public void OnMoveApplied(TBoard board, Move move)
     {
         eval.OnMoveApplied(board, move);
     }
 
-    public void OnMoveUndone(IAiScannableBoard board, Move move)
+    public void OnMoveUndone(TBoard board, Move move)
     {
         eval.OnMoveUndone(board, move);
     }
 
-    public void OnReset(IAiScannableBoard board)
+    public void OnReset(TBoard board)
     {
         eval.OnReset(board);
     }
 
-    private Move? GetOpeningMove(IAiScannableBoard board, Player side)
+    private Move? GetOpeningMove(TBoard board, Player side)
     {
         if (board.Ply == 0)
         {

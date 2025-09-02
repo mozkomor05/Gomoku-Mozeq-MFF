@@ -5,7 +5,7 @@ namespace GomokuMozeq.Core.Tests;
 
 public sealed class PatternBoardEvaluatorTests
 {
-    private static void Play(FixedArrayBoard b, BoardPoint p, PatternBoardEvaluator eval)
+    private static void Play(FixedArrayBoard b, BoardPoint p, PatternBoardEvaluator<FixedArrayBoard> eval)
     {
         var mv = b.Move(p);
         eval.OnMoveApplied(b, mv);
@@ -14,7 +14,7 @@ public sealed class PatternBoardEvaluatorTests
     public void Evaluate_DetectsWin()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // X makes five in a row
         for (var x = 0; x < 5; x++)
@@ -41,7 +41,7 @@ public sealed class PatternBoardEvaluatorTests
     public void Evaluate_BalancedPositionIsNearZero()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Create balanced position
         for (var x = 0; x < 4; x++)
@@ -62,7 +62,7 @@ public sealed class PatternBoardEvaluatorTests
     public void Evaluate_FavorsOpenThreatsOverClosed()
     {
         var b1 = new FixedArrayBoard();
-        var eval1 = new PatternBoardEvaluator();
+        var eval1 = new PatternBoardEvaluator<FixedArrayBoard>();
         
         // Open three: _XXX_
         Play(b1, new BoardPoint(1, 0), eval1);
@@ -76,7 +76,7 @@ public sealed class PatternBoardEvaluatorTests
         var openScore = Math.Abs(eval1.Evaluate(b1));
 
         var b2 = new FixedArrayBoard();
-        var eval2 = new PatternBoardEvaluator();
+        var eval2 = new PatternBoardEvaluator<FixedArrayBoard>();
         
         // Closed three: OXXX_
         Play(b2, new BoardPoint(1, 0), eval2);
@@ -100,7 +100,7 @@ public sealed class PatternBoardEvaluatorTests
     public void GenerateMoves_ReturnsMovesInOrder()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Create some position
         Play(b, new BoardPoint(7, 7), evaluator);
@@ -121,7 +121,7 @@ public sealed class PatternBoardEvaluatorTests
     public void GenerateMoves_HashMoveFirst()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         Play(b, new BoardPoint(7, 7), evaluator);
 
@@ -136,10 +136,10 @@ public sealed class PatternBoardEvaluatorTests
     public void IncrementalUpdate_ProducesSameScoreAsFreshEvaluation()
     {
         var b1 = new FixedArrayBoard();
-        var incremental = new PatternBoardEvaluator();
+        var incremental = new PatternBoardEvaluator<FixedArrayBoard>();
         
         var b2 = new FixedArrayBoard();
-        var fresh = new PatternBoardEvaluator();
+        var fresh = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Play same moves on both boards
         var moves = new[]
@@ -167,7 +167,7 @@ public sealed class PatternBoardEvaluatorTests
     public void OnMoveUndone_RestoresPreviousScore()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Play some moves
         var moves = new[]
@@ -203,7 +203,7 @@ public sealed class PatternBoardEvaluatorTests
     public void IsTerminal_DetectsFiveInRow()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Not terminal initially
         Assert.That(evaluator.IsTerminal(b), Is.False);
@@ -225,7 +225,7 @@ public sealed class PatternBoardEvaluatorTests
     public void Evaluate_DetectsOpenFour()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // Create open four: _XXXX_
         Play(b, new BoardPoint(1, 0), evaluator); // X

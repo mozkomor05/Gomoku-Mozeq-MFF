@@ -2,10 +2,10 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core;
 
-public interface IPlayer
+public interface IPlayer<in TBoard> where TBoard : IReadOnlyBoardState
 {
     Player Side { get; }
-    Task<Move?> GetMoveAsync(IReadOnlyBoardState board, CancellationToken token);
-    void OnOpponentMove(IReadOnlyBoardState state, Move mv);
-    void OnReset(IReadOnlyBoardState board);
+    Task<Move?> GetMoveAsync(TBoard board, CancellationToken token);
+    void OnOpponentMove(TBoard state, Move mv);
+    void OnReset(TBoard board);
 }

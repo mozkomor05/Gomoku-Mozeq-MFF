@@ -3,7 +3,7 @@ using GomokuMozeq.Core.Hashing;
 
 namespace GomokuMozeq.Core.Models;
 
-public sealed class DynamicBoard() : IAiScannableBoard
+public sealed class DynamicBoard() : IAiScannableBoard<DynamicBoard>
 {
     private readonly Dictionary<long, Player> _cells = new();
     private readonly Dictionary<long, sbyte> _visibility = new();
@@ -113,7 +113,7 @@ public sealed class DynamicBoard() : IAiScannableBoard
             _visibility.Add(kv.Key, kv.Value);
     }
 
-    public IAiScannableBoard Clone()
+    public DynamicBoard Clone()
     {
         return new DynamicBoard(this);
     }

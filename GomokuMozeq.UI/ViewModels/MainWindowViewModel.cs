@@ -63,14 +63,14 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void TogglePlayerO() => IsPlayerOAi = !IsPlayerOAi;
 
-    private readonly IAiEngine _aiEngine;
+    private readonly IAiEngine<FixedArrayBoard> _aiEngine;
     private readonly GomokuGame<FixedArrayBoard> _game;
 
-    public MainWindowViewModel(IAiEngine aiEngine)
+    public MainWindowViewModel(IAiEngine<FixedArrayBoard> aiEngine)
     {
         _aiEngine = aiEngine;
 
-        _game = BuildGame<FixedArrayBoard>();
+        _game = BuildGame();
         _ = _game.StartAsync();
 
         Board = _game.Board;
@@ -91,7 +91,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             if (e.IsAi && e.Stats != null)
             {
                 moveEntry +=
-                    $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes, depth {e.Stats.DepthReached}]";
+                    $" [{e.Stats.TotalTimeMs:F0}ms, {e.Stats.NodesPerSecond:N0} nps, {e.Stats.Nodes:N0} nodes, depth {e.Stats.DepthReached}, seldepth {e.Stats.SelDepthReached}]";
             }
 
             MoveHistory.Add(moveEntry);
@@ -174,9 +174,9 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         UpdateStatus();
     }
 
-    private GomokuGame<TBoard> BuildGame<TBoard>() where TBoard : IAiScannableBoard, new()
+    private GomokuGame<FixedArrayBoard> BuildGame()
     {
-        var g = new GomokuGame<TBoard>(CreatePlayer(Player.X), CreatePlayer(Player.O));
+        var g = new GomokuGame<FixedArrayBoard>(CreatePlayer(Player.X), CreatePlayer(Player.O));
         g.MoveMade += OnMoveMade;
         g.GameEnded += OnGameEnded;
         g.AiThinkingChanged += (_, v) => Ui(() =>
@@ -187,12 +187,14 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
         return g;
     }
 
-    private IPlayer CreatePlayer(Player side)
+    private IPlayer<FixedArrayBoard> CreatePlayer(Player side)
     {
         var useAi = side == Player.X ? IsPlayerXAi : IsPlayerOAi;
         var diff = side == Player.X ? PlayerXDifficulty : PlayerODifficulty;
 
-        return useAi ? new AiPlayer(side, _aiEngine, diff) : new HumanPlayer(side, _aiEngine);
+        return useAi
+            ? new AiPlayer<FixedArrayBoard>(side, _aiEngine, diff)
+            : new HumanPlayer<FixedArrayBoard>(side, _aiEngine);
     }
 
     private void UpdateFlags()
@@ -227,7 +229,7 @@ public partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
             if (LastAiStats != null)
             {
                 StatusText +=
-                    $"  [Last AI: {LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes, depth {LastAiStats.DepthReached}]";
+                    $"  [{LastAiStats.TotalTimeMs:F0} ms, {LastAiStats.NodesPerSecond:N0} nps, {LastAiStats.Nodes:N0} nodes, depth {LastAiStats.DepthReached}, seldepth {LastAiStats.SelDepthReached}]";
             }
         }
     }

@@ -3,37 +3,33 @@ using GomokuMozeq.Core.Search;
 
 namespace GomokuMozeq.Core;
 
-public sealed class AiPlayer(Player side, IAiEngine engine, AiDifficulty difficulty = AiDifficulty.Hard) : IPlayer
+public sealed class AiPlayer<TBoard>(Player side, IAiEngine<TBoard> engine, AiDifficulty difficulty = AiDifficulty.Hard)
+    : IPlayer<TBoard> where TBoard : IAiScannableBoard<TBoard>
 {
-    private readonly IAiEngine _engine = engine ?? throw new ArgumentNullException(nameof(engine));
+    private readonly IAiEngine<TBoard> _engine = engine ?? throw new ArgumentNullException(nameof(engine));
     private readonly SearchParameters _parameters = SearchParameters.FromDifficulty(difficulty);
 
     public Player Side { get; } = side;
     public SearchStatistics? LastSearchStats { get; private set; }
 
-    public async Task<Move?> GetMoveAsync(IReadOnlyBoardState board, CancellationToken token)
+    public async Task<Move?> GetMoveAsync(TBoard board, CancellationToken token)
     {
-        if (board is not IAiScannableBoard aiBoard)
-            throw new InvalidOperationException("AiPlayer requires IAiBoardState");
-            
         var delayTask = Task.Delay(200, token);
-        var result = await _engine.FindBestMoveAsync(aiBoard, Side, _parameters, null, token);
-        
+        var result = await _engine.FindBestMoveAsync(board, Side, _parameters, null, token);
+
         await delayTask;
-        
+
         LastSearchStats = result.Stats;
         return result.Best;
     }
 
-    public void OnOpponentMove(IReadOnlyBoardState state, Move mv)
+    public void OnOpponentMove(TBoard state, Move mv)
     {
-        if (state is IAiScannableBoard aiState)
-            _engine.OnMoveApplied(aiState, mv);
+        _engine.OnMoveApplied(state, mv);
     }
 
-    public void OnReset(IReadOnlyBoardState board)
+    public void OnReset(TBoard board)
     {
-        if (board is IAiScannableBoard aiState)
-            _engine.OnReset(aiState);
+        _engine.OnReset(board);
     }
 }

@@ -11,9 +11,12 @@ public static class PatternTable
     public static readonly int[] Value = new int[TableSize];
     public static readonly ThreatClass[] ClassX = new ThreatClass[TableSize];
     public static readonly ThreatClass[] ClassO = new ThreatClass[TableSize];
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThreatClass[] ClassByPlayer(Player pl) => pl == Player.X ? ClassX : ClassO;
 
-    public static readonly (int dx, int dy)[] Directions = [(1, 0), (0, 1), (1, 1), (1, -1)];
+    public static readonly Direction[] Directions =
+        [Direction.Horizontal, Direction.Vertical, Direction.Diagonal1, Direction.Diagonal2];
 
     private static readonly int[] ClassScore =
     [
@@ -53,31 +56,32 @@ public static class PatternTable
     {
         for (var i = 0; i < TupleSize; ++i)
         {
-            target[i] = (Player)(id % 3 - 1); // 0 = None, 1 = X, 2 = O
+            target[i] = (id % 3) switch
+            {
+                0 => Player.None,
+                1 => Player.X,
+                _ => Player.O,
+            };
             id /= 3;
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Encode(IReadOnlyBoardState board, BoardPoint centre, int dx, int dy, Player centreVal)
+    public static int Encode(IReadOnlyBoardState board, BoardPoint centre, Direction dir, Player centreVal)
     {
         var id = 0;
+        var (dx, dy) = dir.ToDelta();
         for (var k = -4; k <= 4; ++k)
         {
             var cell = k == 0
                 ? centreVal
-                : board[centre.Add(dx, dy, k)];
+                // Not using Add here leads to speedup
+                : board[centre.X + k * dx, centre.Y + k * dy];
 
-            id = id * 3 + (int)cell + 1;
+            id = id * 3 + cell.ToByte();
         }
 
         return id;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Encode(IReadOnlyBoardState board, BoardPoint centre, int dx, int dy)
-    {
-        return Encode(board, centre, dx, dy, board[centre]);
     }
 
     private static ThreatClass Analyse(ReadOnlySpan<Player> c, Player pl)
@@ -170,4 +174,19 @@ public enum ThreatClass : byte
     PokedFour,
     OpenFour,
     Five,
+}
+
+public enum Direction : byte
+{
+    Horizontal = 0,
+    Vertical = 1,
+    Diagonal1 = 2,
+    Diagonal2 = 3,
+}
+
+public static class DirectionExtensions
+{
+    private static readonly (int dx, int dy)[] Directions = [(1, 0), (0, 1), (1, 1), (1, -1)];
+
+    public static (int dx, int dy) ToDelta(this Direction dir) => Directions[(int)dir];
 }

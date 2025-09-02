@@ -1,3 +1,4 @@
+using System.Xml;
 using GomokuMozeq.Core.Eval;
 using GomokuMozeq.Core.Models;
 
@@ -9,7 +10,8 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_PrioritizesWinningMove()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // X has four in a row, X to move -> X should win at (4,0)
         var seq = new[]
@@ -19,7 +21,7 @@ public sealed class MoveGeneratorTests
 
         foreach (var (x, y) in seq)
         {
-            b.Move(new BoardPoint(x, y));
+            enc.OnMoveApplied(b, b.Move(new BoardPoint(x, y)));
         }
 
         Console.WriteLine(b);
@@ -37,7 +39,8 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_PrioritizesBlockingOpponentWin()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // X has four in a row, O to move -> O must block at (4,0) or (-1,0)
         var seq = new[]
@@ -47,7 +50,7 @@ public sealed class MoveGeneratorTests
 
         foreach (var (x, y) in seq)
         {
-            b.Move(new BoardPoint(x, y));
+            enc.OnMoveApplied(b, b.Move(new BoardPoint(x, y)));
         }
 
         Console.WriteLine(b);
@@ -66,16 +69,17 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_PrioritizesOpenFour()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // Create position where X can make open four
         // _XXX_ scenario
-        b.Move(new BoardPoint(1, 0)); // X
-        b.Move(new BoardPoint(1, 1)); // O
-        b.Move(new BoardPoint(2, 0)); // X
-        b.Move(new BoardPoint(2, 1)); // O
-        b.Move(new BoardPoint(3, 0)); // X
-        b.Move(new BoardPoint(3, 1)); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 1))); // O
 
         Console.WriteLine(b);
 
@@ -92,11 +96,12 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_HashMoveIsFirst()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // Play some moves
-        b.Move(new BoardPoint(7, 7));
-        b.Move(new BoardPoint(8, 8));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 7)));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(8, 8)));
 
         var hashMove = new Move(new BoardPoint(6, 6), Player.X);
 
@@ -112,10 +117,11 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_DoesNotDuplicateHashMove()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
-        b.Move(new BoardPoint(7, 7));
-        b.Move(new BoardPoint(8, 8));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 7)));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(8, 8)));
 
         var hashMove = new Move(new BoardPoint(6, 6), Player.X);
 
@@ -131,16 +137,17 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_PrioritizesDoubleThreat()
     {
         var b = new FixedArrayBoard();
-        var evaluator = new PatternBoardEvaluator();
-        var mg = new MoveGenerator();
+        var evaluator = new PatternBoardEvaluator<FixedArrayBoard>();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // Two open threes intersecting
-        b.Move(new BoardPoint(7, 7)); // X
-        b.Move(new BoardPoint(5, 5)); // O
-        b.Move(new BoardPoint(8, 7)); // X
-        b.Move(new BoardPoint(5, 6)); // O
-        b.Move(new BoardPoint(7, 8)); // X
-        b.Move(new BoardPoint(5, 7)); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 7))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 5))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(8, 7))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 6))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 8))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 7))); // O
 
         Console.WriteLine(b);
 
@@ -156,12 +163,13 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_ReturnsValidMovesOnly()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
 
         // Place some stones
-        b.Move(new BoardPoint(7, 7));
-        b.Move(new BoardPoint(8, 8));
-        b.Move(new BoardPoint(6, 6));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 7)));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(8, 8)));
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(6, 6)));
 
         Span<Move> moveBuffer = stackalloc Move[256];
         var count = mg.GenerateMoves(b, Player.O, null, moveBuffer, 256);
@@ -183,7 +191,8 @@ public sealed class MoveGeneratorTests
     public void GenerateMoves_ComplexGame_BlockThree()
     {
         var b = new FixedArrayBoard();
-        var mg = new MoveGenerator();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
         var moves = new BoardPoint[]
         {
             new(0, 1),
@@ -202,7 +211,7 @@ public sealed class MoveGeneratorTests
         };
 
         foreach (var p in moves)
-            b.Move(p);
+            enc.OnMoveApplied(b, b.Move(p));
 
         Console.WriteLine(b);
 
@@ -211,5 +220,306 @@ public sealed class MoveGeneratorTests
         var first = moveBuffer[0].Point;
 
         Assert.That(first, Is.EqualTo(new BoardPoint(0, -2)).Or.EqualTo(new BoardPoint(0, 2)));
+    }
+
+
+    [Test]
+    public void GenerateForcingMoves_FindsWinningMove_X_OOO()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // X_OOO pattern - O must win at (1,0)
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 2))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(4, 0))); // O
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.O, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should return exactly one winning move");
+        // The pattern X_OOO at positions 0,_,2,3,4 can be completed at 1 or 5
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(1, 0)).Or.EqualTo(new BoardPoint(5, 0)),
+            "Winning move should be at (1,0) or (5,0)");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_FindsWinningMove_XX_XX()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // XX_XX pattern - X must win at (2,0)
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(4, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 1))); // O
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should return exactly one winning move");
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(2, 0)),
+            "Winning move should be at (2,0) to complete XX_XX");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_CreatesOpenFour_XXX()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // _XXX_ pattern - X should create open four
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 1))); // O
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        var moves = moveBuffer.Slice(0, count).ToArray();
+        var points = moves.Select(m => m.Point).ToArray();
+
+        // Should play at (0,0) or (4,0) to create open four
+        Assert.That(points.Contains(new BoardPoint(0, 0)) && points.Contains(new BoardPoint(4, 0)),
+            Is.True, $"Should create open four at (0,0) or (4,0), but got: {string.Join(", ", points)}");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_BlocksOpenFour()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // O has _OOO_ pattern - X must block
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 2))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 3))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 1))); // O
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should return exactly one winning move");
+
+        var moves = moveBuffer.Slice(0, count).ToArray();
+        var points = moves.Select(m => m.Point).ToArray();
+
+        Assert.That(points, Does.Contain(new BoardPoint(0, 1)), "Should block at (0,1)");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_FindOpponentThreat()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 7))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 5))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(8, 7))); // X 
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 6))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(7, 8))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 7))); // O
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(2), "Should return two blocking moves");
+
+        var moves = moveBuffer.Slice(0, count).ToArray();
+        var points = moves.Select(m => m.Point).ToArray();
+
+        Assert.That(points.Contains(new BoardPoint(5, 4)), Is.True, "Should block at (5,4)");
+        Assert.That(points.Contains(new BoardPoint(5, 8)), Is.True, "Should block at (5,8)");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_ComplexPosition_MultipleThreats()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // Complex position: X has XXXX_, O has _OOO_
+        // X should win immediately
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // X
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should return only winning move despite O's threat");
+        // Can win at either end of XXXX pattern
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(-1, 0)).Or.EqualTo(new BoardPoint(4, 0)),
+            "Should win at (-1,0) or (4,0)");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_DiagonalWin()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // Diagonal XXXX_
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 2))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 2))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 3))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 3))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 4))); // O
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should find diagonal winning move");
+        // Diagonal can be completed at either end
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(4, 4)).Or.EqualTo(new BoardPoint(-1, -1)),
+            "Should win at (4,4) or (-1,-1) diagonally");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_VerticalWin()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // Vertical O_OOO
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 2))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 2))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 3))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 3))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 4))); // O
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.O, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should find vertical winning move");
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(1, 1)), "Should win at (1,1) vertically");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_PriorityOrder_WinOverBlock()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(3, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(5, 5))); // O 
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(1), "Should return only winning move");
+        Assert.That(moveBuffer[0].Point, Is.EqualTo(new BoardPoint(-1, 0)).Or.EqualTo(new BoardPoint(4, 0)),
+            "Should win, not block");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_OnlyForcingMove()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(-1, 0))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(1, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(-1, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 3))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(2, 2))); // O 
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+        var moves = moveBuffer.Slice(0, count).ToArray();
+        var points = moves.Select(m => m.Point).ToArray();
+
+        Assert.That(count, Is.EqualTo(2), "Should return exactly one forcing move");
+        Assert.That(points.Contains(new BoardPoint(3, 0)) && points.Contains(new BoardPoint(4, 0)),
+            Is.True, "Forcing moves should be at (3,0) or (4,0)");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_NoForcingMoves_ReturnsEmpty()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        // Simple position with no threats
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 0))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 1))); // O
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 2))); // X
+        enc.OnMoveApplied(b, b.Move(new BoardPoint(0, 3))); // O
+
+        Console.WriteLine(b);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(0), "Should return no moves when there are no forcing moves");
+    }
+
+    [Test]
+    public void GenerateForcingMoves_EmptyBoard_ReturnsEmpty()
+    {
+        var b = new FixedArrayBoard();
+        var enc = new PatternEncoder<FixedArrayBoard>();
+        var mg = new MoveGenerator<FixedArrayBoard>(enc);
+
+        Span<Move> moveBuffer = stackalloc Move[256];
+        var count = mg.GenerateForcingMoves(b, Player.X, moveBuffer, 256);
+
+        Assert.That(count, Is.EqualTo(0), "Empty board should have no forcing moves");
     }
 }

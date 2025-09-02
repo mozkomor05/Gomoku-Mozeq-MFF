@@ -12,23 +12,30 @@ public sealed class SearchParameters
     {
         AiDifficulty.Easy => new()
         {
-            MaxDepth = 4,
+            MaxDepth = 3,
             Breadth = 7,
-            QuiescenceDepth = 6,
+            QuiescenceDepth = 4,
             TimeLimit = TimeSpan.FromSeconds(2)
         },
         AiDifficulty.Medium => new()
         {
-            MaxDepth = 5,
+            MaxDepth = 4,
             Breadth = 10,
-            QuiescenceDepth = 7,
+            QuiescenceDepth = 5,
             TimeLimit = TimeSpan.FromSeconds(5)
+        },
+        AiDifficulty.HardV2 => new()
+        {
+            MaxDepth = 7,
+            Breadth = 10,
+            QuiescenceDepth = 4,
+            TimeLimit = TimeSpan.FromSeconds(10)
         },
         AiDifficulty.Hard => new()
         {
             MaxDepth = 9,
             Breadth = 10,
-            QuiescenceDepth = 10,
+            QuiescenceDepth = 0,
             TimeLimit = TimeSpan.FromSeconds(10)
         },
         _ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, null)
@@ -39,5 +46,6 @@ public enum AiDifficulty
 {
     Easy,
     Medium,
-    Hard
+    Hard,
+    HardV2
 }

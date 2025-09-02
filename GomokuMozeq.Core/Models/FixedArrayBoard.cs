@@ -4,7 +4,7 @@ using GomokuMozeq.Core.Hashing;
 
 namespace GomokuMozeq.Core.Models;
 
-public sealed class FixedArrayBoard() : IAiScannableBoard
+public sealed class FixedArrayBoard() : IAiScannableBoard<FixedArrayBoard>
 {
     private const int ScanRadius = 2;
     private const int BoardSize = 512;
@@ -12,7 +12,7 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
     private const int Stride = BoardSize;
     private const int Area = BoardSize * BoardSize;
 
-    private readonly byte[] _cells = new byte[Area];
+    private readonly Player[] _cells = new Player[Area];
     private readonly byte[] _visCnt = new byte[Area];
     private readonly int[] _visList = new int[Area];
     private readonly int[] _visPos = Enumerable.Repeat(-1, Area).ToArray();
@@ -36,11 +36,11 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
             ? null
             : new Move(FromIndex(_histIdx[Ply - 1]), NextSide);
 
-    public Player this[BoardPoint p] => (Player)_cells[ToIndex(p.X, p.Y)];
-    public Player this[int x, int y] => (Player)_cells[ToIndex(x, y)];
+    public Player this[BoardPoint p] => _cells[ToIndex(p.X, p.Y)];
+    public Player this[int x, int y] => _cells[ToIndex(x, y)];
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsFree(BoardPoint p) => _cells[ToIndex(p.X, p.Y)] == 0;
+    public bool IsFree(BoardPoint p) => _cells[ToIndex(p.X, p.Y)] == Player.None;
 
     public Move Move(BoardPoint p)
     {
@@ -53,9 +53,11 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
     {
         var (pt, pl) = m;
         var idx = ToIndex(pt.X, pt.Y);
-        if (_cells[idx] != 0) throw new InvalidOperationException("Occupied");
+        
+        // No check in hotpath for performance
+        // if (_cells[idx] != Player.None) throw new InvalidOperationException("Occupied");
 
-        _cells[idx] = (byte)pl;
+        _cells[idx] = pl;
         Hash = Zobrist.Merge(Hash, idx, pl);
         _histIdx[Ply++] = idx;
         Side = pl.Opponent();
@@ -65,13 +67,14 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
 
     public void Undo()
     {
-        if (Ply == 0) throw new InvalidOperationException("Nothing to undo");
+        // No check in hotpath for performance
+        // if (Ply == 0) throw new InvalidOperationException("Nothing to undo");
 
         var idx = _histIdx[--Ply];
-        var pl = (Player)_cells[idx];
+        var pl = _cells[idx];
 
         Hash = Zobrist.Merge(Hash, idx, pl);
-        _cells[idx] = 0;
+        _cells[idx] = Player.None;
         Side = pl;
 
         UpdateVisibility(FromIndex(idx), -1);
@@ -124,7 +127,7 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
         for (var i = 0; i < _visSize && n < dst.Length; ++i)
         {
             var idx = _visList[i];
-            if (_cells[idx] != 0) continue; // occupied => skip
+            if (_cells[idx] != Player.None) continue; // occupied => skip
             dst[n++] = FromIndex(idx);
         }
 
@@ -134,11 +137,8 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int ToIndex(int x, int y)
     {
-        int ix = x + Center, iy = y + Center;
-        if ((uint)ix >= BoardSize || (uint)iy >= BoardSize)
-            throw new ArgumentOutOfRangeException(
-                $"({x},{y}) outside ±{Center} window.");
-        return iy * Stride + ix;
+        // hotpath: no bounds check
+        return (y + Center) * Stride + (x + Center);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -156,7 +156,7 @@ public sealed class FixedArrayBoard() : IAiScannableBoard
         Array.Copy(state._histIdx, _histIdx, Area);
     }
 
-    public IAiScannableBoard Clone()
+    public FixedArrayBoard Clone()
     {
         return new FixedArrayBoard(this);
     }

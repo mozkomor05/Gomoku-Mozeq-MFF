@@ -2,10 +2,10 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Eval;
 
-public interface IBoardEvaluator
+public interface IBoardEvaluator<in T> where T : IAiScannableBoard<T>
 {
-    bool IsTerminal(IAiScannableBoard board);
-    double Evaluate(IAiScannableBoard board);
-    int GenerateMoves(IAiScannableBoard board, Player player, Move? hashMove, Span<Move> dst, int maxMoves);
-    int GenerateForcingMoves(IAiScannableBoard board, Player player, Span<Move> destination, int maxMoves);
+    bool IsTerminal(T board);
+    double Evaluate(T board);
+    int GenerateMoves(T board, Player player, Move? hashMove, Span<Move> dst, int maxMoves);
+    int GenerateForcingMoves(T board, Player player, Span<Move> destination, int maxMoves);
 }

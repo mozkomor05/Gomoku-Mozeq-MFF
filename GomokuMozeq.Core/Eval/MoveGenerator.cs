@@ -3,7 +3,7 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Eval;
 
-public sealed class MoveGenerator
+public sealed class MoveGenerator<T>(PatternEncoder<T> encoder) where T : IAiScannableBoard<T>
 {
     private enum Bucket : byte
     {
@@ -17,7 +17,7 @@ public sealed class MoveGenerator
         Quiet
     }
 
-    private static readonly Bucket[] BucketOrder =
+    private static Bucket[] BucketOrder =
     {
         Bucket.Win, Bucket.BlockWin, Bucket.Open4, Bucket.BlockOpen4,
         Bucket.DoubleThreat, Bucket.BlockDoubleThreat, Bucket.Tactical, Bucket.Quiet
@@ -25,14 +25,16 @@ public sealed class MoveGenerator
 
     private static readonly int BucketCount = BucketOrder.Length;
     private static readonly int ForcingBucketCount = BucketCount - 1; // Exclude Quiet
+    private const int BufferSize = 256;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GenerateMoves(IAiScannableBoard board, Player side, Move? hashMove, Span<Move> dst, int maxMoves)
+    public int GenerateMoves(T board, Player side, Move? hashMove, Span<Move> dst, int maxMoves)
     {
         Span<int> head = stackalloc int[BucketCount];
-        Span<Move> store = stackalloc Move[BucketCount * maxMoves];
+        Span<int> quietVals = stackalloc int[BufferSize];
+        Span<Move> store = stackalloc Move[(BucketCount - 1) * maxMoves + BufferSize];
+        Span<BoardPoint> vis = stackalloc BoardPoint[BufferSize];
 
-        Span<BoardPoint> vis = stackalloc BoardPoint[256];
         var nVis = board.GenerateVisibleMoves(vis);
 
         for (var i = 0; i < nVis; ++i)
@@ -42,13 +44,17 @@ public sealed class MoveGenerator
             if (hashMove.HasValue && pt == hashMove.Value.Point)
                 continue;
 
-            var bk = (byte)Classify(board, pt, side);
+            var (bucket, val) = Classify(board, pt, side);
+            var bk = (byte)bucket;
 
-            if (head[bk] == maxMoves)
+            if (bucket != Bucket.Quiet && head[bk] == maxMoves)
                 continue;
 
-            var pos = bk * maxMoves + head[bk];
-            store[pos] = new Move(pt, side);
+            var bkPos = head[bk];
+
+            if (bucket == Bucket.Quiet) quietVals[bkPos] = val;
+
+            store[bk * maxMoves + bkPos] = new Move(pt, side);
             head[bk]++;
         }
 
@@ -59,6 +65,15 @@ public sealed class MoveGenerator
 
         foreach (var b in BucketOrder)
         {
+            if (b == Bucket.Quiet)
+            {
+                var start = (byte)b * maxMoves;
+                var length = head[(byte)b];
+                var items = store.Slice(start, length);
+
+                quietVals[..length].Sort(items, static (x, y) => y.CompareTo(x));
+            }
+
             n += CopyBucket(b, head, store, dst, n, maxMoves);
             if (n == maxMoves) break;
         }
@@ -67,7 +82,7 @@ public sealed class MoveGenerator
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GenerateForcingMoves(IAiScannableBoard board, Player side, Span<Move> dst, int maxMoves)
+    public int GenerateForcingMoves(T board, Player side, Span<Move> dst, int maxMoves)
     {
         Span<int> head = stackalloc int[ForcingBucketCount];
         Span<Move> store = stackalloc Move[ForcingBucketCount * maxMoves];
@@ -78,7 +93,7 @@ public sealed class MoveGenerator
         for (var i = 0; i < nVis; ++i)
         {
             var pt = vis[i];
-            var bk = Classify(board, pt, side);
+            var bk = Classify(board, pt, side).Item1;
 
             if (bk == Bucket.Win)
             {
@@ -87,7 +102,7 @@ public sealed class MoveGenerator
             }
 
             // Only keep forcing moves, exclude Quiet and Tactical
-            if (bk > Bucket.BlockDoubleThreat) continue;
+            if (bk == Bucket.Quiet) continue;
 
             var bucketIdx = (byte)bk;
             if (head[bucketIdx] < maxMoves)
@@ -98,7 +113,7 @@ public sealed class MoveGenerator
             }
         }
 
-        for (var bk = Bucket.BlockWin; bk <= Bucket.BlockDoubleThreat; ++bk)
+        for (var bk = Bucket.BlockWin; bk <= Bucket.Tactical; ++bk)
         {
             var n = CopyBucket(bk, head, store, dst, 0, maxMoves);
             if (n > 0) return n;
@@ -108,7 +123,7 @@ public sealed class MoveGenerator
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Bucket Classify(IReadOnlyBoardState board, BoardPoint p, Player side)
+    private (Bucket, int) Classify(T board, BoardPoint p, Player side)
     {
         var opp = side.Opponent();
 
@@ -116,23 +131,26 @@ public sealed class MoveGenerator
         var bestOpp = ThreatClass.None;
         var dangerThreatCntSelf = 0;
         var dangerThreatCntOpp = 0;
+        var value = 0;
 
-        foreach (var (dx, dy) in PatternTable.Directions)
+        foreach (var dir in PatternTable.Directions)
         {
-            var id = PatternTable.Encode(board, p, dx, dy, side);
+            var id = encoder.Encode(board, p, dir, side);
+            value += PatternTable.Value[id];
             var threat = PatternTable.ClassByPlayer(side)[id];
 
-            if (threat == ThreatClass.Five) return Bucket.Win;
+            if (threat == ThreatClass.Five) return (Bucket.Win, int.MaxValue);
 
             if (threat >= ThreatClass.OpenThree)
                 dangerThreatCntSelf++;
 
             bestSelf = PatternTable.Max(bestSelf, threat);
 
-            id = PatternTable.Encode(board, p, dx, dy, opp);
+            id = encoder.Encode(board, p, dir, opp);
+            value += PatternTable.Value[id];
             threat = PatternTable.ClassByPlayer(opp)[id];
 
-            if (threat == ThreatClass.Five) return Bucket.BlockWin;
+            if (threat == ThreatClass.Five) return (Bucket.BlockWin, int.MaxValue / 2);
 
             if (threat >= ThreatClass.OpenThree)
                 dangerThreatCntOpp++;
@@ -140,16 +158,15 @@ public sealed class MoveGenerator
             bestOpp = PatternTable.Max(bestOpp, threat);
         }
 
-        if (bestSelf == ThreatClass.OpenFour) return Bucket.Open4;
-        if (bestOpp == ThreatClass.OpenFour) return Bucket.BlockOpen4;
+        if (bestSelf == ThreatClass.OpenFour) return (Bucket.Open4, value);
+        if (bestOpp == ThreatClass.OpenFour) return (Bucket.BlockOpen4, value);
 
-        if (dangerThreatCntSelf > 1) return Bucket.DoubleThreat;
-        if (dangerThreatCntOpp > 1) return Bucket.BlockDoubleThreat;
+        if (dangerThreatCntSelf > 1) return (Bucket.DoubleThreat, value);
+        if (dangerThreatCntOpp > 1) return (Bucket.BlockDoubleThreat, value);
 
-        if (bestSelf >= ThreatClass.OpenThree ||
-            bestOpp >= ThreatClass.OpenThree) return Bucket.Tactical;
+        if (bestSelf >= ThreatClass.OpenThree) return (Bucket.Tactical, value);
 
-        return Bucket.Quiet;
+        return (Bucket.Quiet, value);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

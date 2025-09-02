@@ -27,7 +27,7 @@ public partial class App : Application
             // Avoid duplicate validations from both Avalonia and the CommunityToolkit. 
             // More info: https://docs.avaloniaui.net/docs/guides/development-guides/data-validation#manage-validationplugins
             DisableAvaloniaDataAnnotationValidation();
-            var aiEngine = new IterativeParallelPvs(new PatternBoardEvaluator());
+            var aiEngine = new IterativeParallelPvs<FixedArrayBoard>(new PatternBoardEvaluator<FixedArrayBoard>());
 
             desktop.MainWindow = new MainWindow
             {

@@ -3,11 +3,11 @@ using GomokuMozeq.Core.Search;
 
 namespace GomokuMozeq.Core;
 
-public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
-    : IAsyncDisposable where TBoard : IAiScannableBoard, new()
+public sealed class GomokuGame<TBoard>(IPlayer<TBoard> playerX, IPlayer<TBoard> playerO)
+    : IAsyncDisposable where TBoard : IAiScannableBoard<TBoard>, new()
 {
-    private IPlayer PlayerX { get; set; } = playerX ?? throw new ArgumentNullException(nameof(playerX));
-    private IPlayer PlayerO { get; set; } = playerO ?? throw new ArgumentNullException(nameof(playerO));
+    private IPlayer<TBoard> PlayerX { get; set; } = playerX ?? throw new ArgumentNullException(nameof(playerX));
+    private IPlayer<TBoard> PlayerO { get; set; } = playerO ?? throw new ArgumentNullException(nameof(playerO));
 
     private TBoard _board = new();
     private CancellationTokenSource? _cts;
@@ -34,7 +34,7 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
             {
                 var current = GetCurrentPlayer();
 
-                SetThinking(current is AiPlayer, true);
+                SetThinking(current is AiPlayer<TBoard>, true);
                 Move? mv;
                 try
                 {
@@ -42,12 +42,12 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
                 }
                 finally
                 {
-                    SetThinking(current is AiPlayer, false);
+                    SetThinking(current is AiPlayer<TBoard>, false);
                 }
 
                 if (_cts.IsCancellationRequested) break;
 
-                var stats = (current as AiPlayer)?.LastSearchStats;
+                var stats = (current as AiPlayer<TBoard>)?.LastSearchStats;
 
                 if (mv == null || !_board.IsFree(mv.Value.Point))
                     throw new InvalidOperationException("Player returned an invalid move.");
@@ -68,11 +68,11 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
 
     public bool HumanPlay(BoardPoint p)
     {
-        var human = GetCurrentPlayer() as HumanPlayer;
+        var human = GetCurrentPlayer() as HumanPlayer<TBoard>;
         return human?.TryPlay(p, _board) ?? false;
     }
 
-    public async Task SwapPlayerXAsync(IPlayer newPlayer)
+    public async Task SwapPlayerXAsync(IPlayer<TBoard> newPlayer)
     {
         ArgumentNullException.ThrowIfNull(newPlayer);
         await StopAsync();
@@ -80,7 +80,7 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
         _ = StartAsync();
     }
 
-    public async Task SwapPlayerOAsync(IPlayer newPlayer)
+    public async Task SwapPlayerOAsync(IPlayer<TBoard> newPlayer)
     {
         ArgumentNullException.ThrowIfNull(newPlayer);
         await StopAsync();
@@ -103,8 +103,8 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
         _loopLock.Dispose();
     }
 
-    private IPlayer GetCurrentPlayer() => _board.Side == Player.X ? PlayerX : PlayerO;
-    private IPlayer GetOpponentPlayer() => _board.Side == Player.X ? PlayerO : PlayerX;
+    private IPlayer<TBoard> GetCurrentPlayer() => _board.Side == Player.X ? PlayerX : PlayerO;
+    private IPlayer<TBoard> GetOpponentPlayer() => _board.Side == Player.X ? PlayerO : PlayerX;
 
     private void Apply(Move mv, SearchStatistics? stats)
     {
@@ -119,7 +119,7 @@ public sealed class GomokuGame<TBoard>(IPlayer playerX, IPlayer playerO)
             Board = _board.Clone(),
             Move = mv,
             Side = mv.Player,
-            IsAi = player is AiPlayer,
+            IsAi = player is AiPlayer<TBoard>,
             Stats = stats
         });
 

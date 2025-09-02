@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using GomokuMozeq.Core.Eval;
 using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Search;
 
-internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
+internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalDepth)
+    where TBoard : IAiScannableBoard<TBoard>
 {
     public Move? Search(out double bestScore)
     {
@@ -43,7 +45,7 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
     /* -----------------------------------------------------------------
      *  Recursive αβ  (Principal-variation search, quiescence)
      * ----------------------------------------------------------------*/
-    private double Pvs(IAiScannableBoard b, int depth, double alpha, double beta, Player side, bool inQ = false)
+    private double Pvs(TBoard b, int depth, double alpha, double beta, Player side)
     {
         if (ctx.Cancel.IsCancellationRequested) return 0;
 
@@ -67,14 +69,11 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
         // leaf / quiescence 
         if (depth == 0)
         {
-            return inQ ? Quiescence(b, alpha, beta, side) : EvaluateBoard(b, side);
+            return Quiescence(b, alpha, beta, side, ctx.Par.QuiescenceDepth);
         }
 
-        // generate ordered or killer moves
-        Span<Move> moves = stackalloc Move[inQ ? 32 : ctx.Par.Breadth];
-        var moveCount = inQ
-            ? ctx.Eval.GenerateForcingMoves(b, side, moves, 32)
-            : ctx.Eval.GenerateMoves(b, side, hit.Move, moves, ctx.Par.Breadth);
+        Span<Move> moves = stackalloc Move[ctx.Par.Breadth];
+        var moveCount = ctx.Eval.GenerateMoves(b, side, hit.Move, moves, ctx.Par.Breadth);
 
         if (moveCount == 0) return EvaluateBoard(b, side);
 
@@ -90,13 +89,13 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
 
             double score;
             if (i == 0)
-                score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent(), inQ);
+                score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent());
             else
             {
                 // zero-width search first
-                score = -Pvs(b, depth - 1, -alpha - 1, -alpha, side.Opponent(), inQ);
+                score = -Pvs(b, depth - 1, -alpha - 1, -alpha, side.Opponent());
                 if (score > alpha && score < beta)
-                    score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent(), inQ);
+                    score = -Pvs(b, depth - 1, -beta, -alpha, side.Opponent());
             }
 
             b.Undo();
@@ -113,30 +112,72 @@ internal sealed class RootSearcher(SearchContext ctx, int totalDepth)
             }
         }
 
-        // Don't pollute transposition table with quiescence searches
-        if (!inQ)
-        {
-            var flag = bestVal <= alphaOrig ? TTEntryType.UpperBound
-                : bestVal >= beta ? TTEntryType.LowerBound
-                : TTEntryType.Exact;
+        var flag = bestVal <= alphaOrig ? TTEntryType.UpperBound
+            : bestVal >= beta ? TTEntryType.LowerBound
+            : TTEntryType.Exact;
 
-            ctx.Tt.Store(b.Hash, depth, bestVal, flag, bestMove);
+        ctx.Tt.Store(b.Hash, depth, bestVal, flag, bestMove);
+
+        return bestVal;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private double Quiescence(TBoard b, double alpha, double beta, Player side, int qDepth)
+    {
+        if (ctx.Cancel.IsCancellationRequested) return 0;
+
+        ctx.Stats.Nodes++;
+
+        var standPat = EvaluateBoard(b, side);
+
+        if (ctx.Eval.IsTerminal(b)) return standPat;
+        if (standPat >= beta) return beta;
+        if (standPat > alpha) alpha = standPat;
+
+        if (qDepth == 0) return standPat;
+
+        Span<Move> forcingMoves = stackalloc Move[32];
+        var moveCount = ctx.Eval.GenerateForcingMoves(b, side, forcingMoves, 32);
+
+        if (moveCount == 0) return standPat;
+
+        var bestVal = standPat;
+
+        for (var i = 0; i < moveCount; i++)
+        {
+            var mv = forcingMoves[i];
+            b.Move(mv);
+            ctx.Eval.OnMoveApplied(b, mv);
+
+            var score = -Quiescence(b, -beta, -alpha, side.Opponent(), qDepth - 1);
+
+            b.Undo();
+            ctx.Eval.OnMoveUndone(b, mv);
+
+            if (ctx.Cancel.IsCancellationRequested) return double.NegativeInfinity;
+
+            if (score > bestVal)
+            {
+                bestVal = score;
+                if (score > alpha)
+                {
+                    alpha = score;
+                    if (alpha >= beta) break;
+                }
+            }
         }
 
         return bestVal;
     }
 
-    private double Quiescence(IAiScannableBoard b, double alpha, double beta, Player side)
-    {
-        return Pvs(b, ctx.Par.QuiescenceDepth, alpha, beta, side, true);
-    }
-
-    private double EvaluateBoard(IAiScannableBoard b, Player side)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private double EvaluateBoard(TBoard b, Player side)
     {
         var eval = ctx.Eval.Evaluate(b) * side.Sign();
         return AdjustMateScore(eval, b.Ply, true);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double AdjustMateScore(double score, int ply, bool storing)
     {
         if (score >= BoardEvaluation.SufficientWinScore)

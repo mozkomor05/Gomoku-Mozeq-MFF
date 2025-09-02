@@ -1,8 +1,8 @@
 namespace GomokuMozeq.Core.Models;
 
-public interface IBoardObserver
+public interface IBoardObserver<in T> where T : IBoardState<T>
 {
-    void OnMoveApplied(IAiScannableBoard board, Move move);
-    void OnMoveUndone(IAiScannableBoard board, Move move);
-    void OnReset(IAiScannableBoard board);
+    void OnMoveApplied(T board, Move move);
+    void OnMoveUndone(T board, Move move);
+    void OnReset(T board);
 }

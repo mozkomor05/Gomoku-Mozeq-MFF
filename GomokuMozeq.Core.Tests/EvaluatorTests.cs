@@ -5,14 +5,14 @@ namespace GomokuMozeq.Core.Tests;
 
 public sealed class EvaluatorTests
 {
-    private static void Play(FixedArrayBoard b, BoardPoint p, IIncrementalEvaluator eval) =>
+    private static void Play(FixedArrayBoard b, BoardPoint p, IIncrementalEvaluator<FixedArrayBoard> eval) =>
         eval.OnMoveApplied(b, b.Move(p));
 
     [Test]
     public void Evaluate_ReturnsPositiveForXWin_NegativeForOWin()
     {
         var b = new FixedArrayBoard();
-        var eval = new PatternBoardEvaluator();
+        var eval = new PatternBoardEvaluator<FixedArrayBoard>();
 
         // X wins
         for (var i = 0; i < 5; i++)
@@ -41,7 +41,7 @@ public sealed class EvaluatorTests
     public void Evaluate_ComplexPositions()
     {
         var b = new FixedArrayBoard();
-        var eval = new PatternBoardEvaluator();
+        var eval = new PatternBoardEvaluator<FixedArrayBoard>();
 
         (int x, int y)[] position = [(0, 1), (-2, 2), (0, 0), (-4, 0), (0, 2), (0, -1), (1, 1), (-1, 3), (-3, 1)];
         foreach (var (x, y) in position)
@@ -58,7 +58,7 @@ public sealed class EvaluatorTests
     public void Evaluate_FindBestMove()
     {
         var b = new FixedArrayBoard();
-        var eval = new PatternBoardEvaluator();
+        var eval = new PatternBoardEvaluator<FixedArrayBoard>();
 
         var position = new (int x, int y)[]
         {

@@ -3,13 +3,14 @@ using GomokuMozeq.Core.Search;
 
 namespace GomokuMozeq.Core;
 
-public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
+public sealed class HumanPlayer<TBoard>(Player side, IAiEngine<TBoard>? ai = null)
+    : IPlayer<TBoard> where TBoard : IAiScannableBoard<TBoard>
 {
     private TaskCompletionSource<Move?> _tcs = new();
 
     public Player Side { get; } = side;
 
-    public bool TryPlay(BoardPoint p, IReadOnlyBoardState board)
+    public bool TryPlay(BoardPoint p, TBoard board)
     {
         if (!board.IsFree(p) || board.Side != Side) return false;
         var move = new Move(p, Side);
@@ -17,22 +18,20 @@ public sealed class HumanPlayer(Player side, IAiEngine? ai = null) : IPlayer
         return true;
     }
 
-    public Task<Move?> GetMoveAsync(IReadOnlyBoardState _, CancellationToken token)
+    public Task<Move?> GetMoveAsync(TBoard _, CancellationToken token)
     {
         _tcs = new TaskCompletionSource<Move?>();
         token.Register(() => _tcs.TrySetCanceled());
         return _tcs.Task;
     }
 
-    public void OnOpponentMove(IReadOnlyBoardState state, Move mv)
+    public void OnOpponentMove(TBoard state, Move mv)
     {
-        if (ai != null && state is IAiScannableBoard aiState)
-            ai.OnMoveApplied(aiState, mv);
+        ai?.OnMoveApplied(state, mv);
     }
 
-    public void OnReset(IReadOnlyBoardState board)
+    public void OnReset(TBoard board)
     {
-        if (ai != null && board is IAiScannableBoard aiState)
-            ai.OnReset(aiState);
+        ai?.OnReset(board);
     }
 }
