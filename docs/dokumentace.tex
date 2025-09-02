@@ -132,31 +132,152 @@ Enter move as "col row" (or q to quit): 1 1
 
 \chapter{Ukázka použití}
 
+\section{Spuštění aplikace}
+
+Po spuštění GUI verze aplikace se zobrazí hlavní okno s prázdnou hrací plochou a ovládacím panelem na pravé straně.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/start_screen.png}
+    \caption{Úvodní obrazovka aplikace GomokuMozeq}
+    \label{fig:start_screen}
+\end{figure}
+
+\section{Nastavení hry}
+
+\subsection{Výběr typu hráčů}
+
+V pravém panelu lze pro každého hráče (X a O) nastavit, zda bude ovládán člověkem nebo počítačem pomocí přepínače Human/AI. Pro rychlé přepnutí můžete použít klávesy F1 (hráč X) a F2 (hráč O).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/player_settings.png}
+    \caption{Nastavení typu hráčů a obtížnosti AI}
+    \label{fig:player_settings}
+\end{figure}
+
+\subsection{Obtížnost AI}
+
+Pro každého AI hráče lze vybrat úroveň obtížnosti:
+\begin{itemize}
+    \item \textbf{Easy} – rychlé tahy, nižší hloubka prohledávání
+    \item \textbf{Medium} – vyvážený poměr rychlosti a síly hry
+    \item \textbf{Hard} – maximální síla, delší doba výpočtu tahů
+\end{itemize}
+
+\section{Průběh hry}
+
+\subsection{Hra člověk vs. AI}
+
+Když je na tahu lidský hráč, stačí kliknout na volné políčko pro umístění symbolu. Aktivní hráč je zvýrazněn oranžovým rámečkem v panelu nastavení.
+
+\subsection{Hra AI vs. AI}
+
+Při hře dvou AI hráčů proti sobě můžete sledovat strategii obou algoritmů. V historii tahů se zobrazují detailní statistiky každého tahu AI.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/ai_vs_ai.png}
+    \caption{Hra dvou AI hráčů s viditelnou historií tahů a statistikami}
+    \label{fig:ai_vs_ai}
+\end{figure}
+
+\subsection{Zobrazení souřadnic}
+
+Pro lepší orientaci na hrací ploše lze zapnout zobrazení souřadnic zaškrtnutím políčka „Show Coordinates".
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/coordinates.png}
+    \caption{Hrací plocha se zobrazenými souřadnicemi}
+    \label{fig:coordinates}
+\end{figure}
+
+\section{Navigace po hrací ploše}
+
+Jelikož hra probíhá na virtuálně nekonečné desce, můžete se po ní pohybovat pomocí šipek na klávesnici:
+\begin{itemize}
+    \item \textbf{↑} – posun nahoru
+    \item \textbf{↓} – posun dolů
+    \item \textbf{←} – posun doleva
+    \item \textbf{→} – posun doprava
+\end{itemize}
+
+\section{Konec hry}
+
+Po vytvoření řady pěti symbolů se zobrazí překryvné okno s oznámením vítěze a možností začít novou hru.
+
+\section{Historie tahů a statistiky}
+
+V dolní části pravého panelu se průběžně zaznamenává historie všech tahů. U tahů provedených AI se zobrazují podrobné statistiky:
+\begin{itemize}
+    \item čas výpočtu v milisekundách
+    \item počet vyhodnocených pozic za sekundu (nps)
+    \item celkový počet prohledaných uzlů
+    \item dosažená hloubka prohledávání
+    \item selektivní hloubka (seldepth)
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/move_history.png}
+    \caption{Historie tahů s detailními statistikami AI}
+    \label{fig:move_history}
+\end{figure}
+
+\section{Přizpůsobení velikosti panelů}
+
+Pomocí táhla mezi hrací plochou a pravým panelem lze upravit poměr velikostí obou částí okna podle preference.
 
 \chapter{Programátorská část}
 
 \section{Architektura systému}
-Projekt je rozdělen do několika řešení:
+Projekt je rozdělen do několika modulů:
 
 \subsection{GomokuMozeq.Core}
 Jádro enginu obsahuje:
 \begin{itemize}
-    \item \texttt{Models/} – datové struktury (\texttt{FixedArrayBoard}, \texttt{Move}, \texttt{Player}),
-    \item \texttt{Search/} – algoritmy prohledávání (\texttt{IterativeParallelPVS}, \texttt{RootSearcher}),
-    \item \texttt{Eval/} – vyhodnocovací funkce (\texttt{PatternBoardEvaluator}, \texttt{PatternsTable}),
-    \item \texttt{Hashing/} – Zobristovo hashování pro transpoziční tabulku.
+    \item \texttt{Models/} – datové struktury (\texttt{FixedArrayBoard}, \texttt{Move}, \texttt{Player}, \texttt{BoardPoint}),
+    \item \texttt{Search/} – algoritmy prohledávání:
+    \begin{itemize}
+        \item \texttt{IterativeParallelPVS} – paralelní implementace PVS s iterativním prohlubováním,
+        \item \texttt{RootSearcher} – specializovaný vyhledávač pro kořenový uzel,
+        \item \texttt{TranspositionTable} – hashovací tabulka pro ukládání již vyhodnocených pozic.
+    \end{itemize}
+    \item \texttt{Eval/} – vyhodnocovací funkce:
+    \begin{itemize}
+        \item \texttt{PatternBoardEvaluator} – hlavní vyhodnocovací třída,
+        \item \texttt{PatternTable} – statická třída s předpočítanými hodnotami vzorů,
+        \item \texttt{PatternEncoder} – inkrementální enkodér pro rychlé vyhodnocení pozic,
+        \item \texttt{MoveGenerator} – generátor tahů s prioritizací.
+    \end{itemize}
+    \item \texttt{Hashing/} – Zobristovo hashování pro transpoziční tabulku,
 \end{itemize}
 
 \subsection{GomokuMozeq.UI}
 Grafické rozhraní postavené na~Avalonia UI:
 \begin{itemize}
-    \item \texttt{Controls/InfiniteGomokuBoard.cs} – vlastní komponenta pro „nekonečnou“ desku,
-    \item \texttt{ViewModels/} – MVVM view-modely,
-    \item \texttt{Views/} – XAML definice rozhraní.
+    \item \texttt{Controls/} – vlastní UI komponenty:
+    \begin{itemize}
+        \item \texttt{InfiniteGomokuBoard.cs} – komponenta pro „nekonečnou" desku s podporou zoomování a posouvání.
+    \end{itemize}
+    \item \texttt{ViewModels/} – MVVM view-modely pro správu stavu aplikace,
+    \item \texttt{Views/} – XAML definice uživatelského rozhraní,
+    \item \texttt{Assets/} – grafické zdroje a ikony.
 \end{itemize}
 
 \subsection{GomokuMozeq.Cli}
-Konzolová aplikace s minimalistickým rozhraním určeným k testování a ladění.
+Konzolová aplikace s minimalistickým rozhraním určeným pro testování a ladění enginu.
+
+\subsection{GomokuMozeq.Core.Tests}
+Testovací projekt obsahující sadu unit testů pro ověření správnosti implementace:
+\begin{itemize}
+    \item \texttt{FixedArrayBoardTests} – testy herní desky,
+    \item \texttt{PatternTableTests} – testy předpočítané tabulky vzorů,
+    \item \texttt{PatternBoardEvaluatorTests} – testy vyhodnocovací funkce,
+    \item \texttt{MoveGeneratorTests} – testy generátoru tahů,
+    \item \texttt{AiEngineTests} – integrační testy AI enginu.
+\end{itemize}
 
 \section{Reprezentace herní desky}
 
@@ -290,7 +411,7 @@ Zvolil jsem \emph{inkrementální} vyhodnocování, které při každém
 provedeném (a vráceném) tahu aktualizuje skóre pozice v~čase $O(1)$,
 a vyhýbá se tak nákladnému opětovnému procházení celé desky.
 
-Heuristika používá \emph{statickou} třídu \texttt{PatternsTable},
+Heuristika používá \emph{statickou} třídu \texttt{PatternTable},
 která předpočítá hrozby a jejich skóre pro všechny možné kombinace
 řad devíti políček – celkem $3^{9}=19\,683$ variant. Tyto informace
 jsou uloženy v poli na indexu, který jednoznačně určuje konkrétní řadu.
@@ -337,6 +458,15 @@ které generují zbytečné alokace (např.~\texttt{IEnumerable<T>} a LINQ),
 a používám pevně alokovaná pole, \texttt{Span<T>} a~\texttt{stackalloc}.
 Tyto postupy mohou ve vysokoúrovňovém jazyce působit zastarale,
 avšak výrazně zvyšují rychlost.
+
+\section{Unit testy}
+
+Projekt obsahuje sadu unit testů implementovaných pomocí frameworku NUnit. Testy pokrývají klíčové komponenty enginu a zajišťují správnost implementace.
+
+Testy lze spustit pomocí:
+\begin{minted}{bash}
+dotnet test 
+\end{minted}
 
 \section{Možná budoucí vylepšení}
 \begin{itemize}
