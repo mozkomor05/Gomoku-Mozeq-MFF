@@ -14,13 +14,7 @@ public static class PlayerExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Player Opponent(this Player player)
         => (Player)((sbyte)player * -1);
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static byte ToByte(this Player player)
-    {
-        return (byte)(((sbyte)player & 3) - (((sbyte)player >> 7) & 1));
-    }
-
+    
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static sbyte Sign(this Player player)
         => (sbyte)player;

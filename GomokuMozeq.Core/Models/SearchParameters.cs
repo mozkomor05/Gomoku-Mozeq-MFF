@@ -19,17 +19,10 @@ public sealed class SearchParameters
         },
         AiDifficulty.Medium => new()
         {
-            MaxDepth = 4,
-            Breadth = 10,
-            QuiescenceDepth = 5,
-            TimeLimit = TimeSpan.FromSeconds(5)
-        },
-        AiDifficulty.HardV2 => new()
-        {
-            MaxDepth = 7,
+            MaxDepth = 5,
             Breadth = 10,
             QuiescenceDepth = 4,
-            TimeLimit = TimeSpan.FromSeconds(10)
+            TimeLimit = TimeSpan.FromSeconds(5)
         },
         AiDifficulty.Hard => new()
         {
@@ -47,5 +40,4 @@ public enum AiDifficulty
     Easy,
     Medium,
     Hard,
-    HardV2
 }

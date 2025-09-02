@@ -144,7 +144,6 @@
                                 <models:AiDifficulty>Easy</models:AiDifficulty>
                                 <models:AiDifficulty>Medium</models:AiDifficulty>
                                 <models:AiDifficulty>Hard</models:AiDifficulty>
-                                <models:AiDifficulty>HardV2</models:AiDifficulty>
                             </ComboBox>
                         </StackPanel>
                     </Border>
@@ -168,7 +167,6 @@
                                 <models:AiDifficulty>Easy</models:AiDifficulty>
                                 <models:AiDifficulty>Medium</models:AiDifficulty>
                                 <models:AiDifficulty>Hard</models:AiDifficulty>
-                                <models:AiDifficulty>HardV2</models:AiDifficulty>
                             </ComboBox>
                         </StackPanel>
                     </Border>

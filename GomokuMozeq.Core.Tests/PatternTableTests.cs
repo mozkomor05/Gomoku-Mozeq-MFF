@@ -342,7 +342,7 @@ public sealed class PatternTableTests
             .ToArray();
 
         // undo in reverse
-        for (int i = moves.Count - 1; i >= 0; --i)
+        for (var i = moves.Count - 1; i >= 0; --i)
             Undo(board, enc);
 
         // board empty again – ids must match original empty state

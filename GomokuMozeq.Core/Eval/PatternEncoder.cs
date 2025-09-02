@@ -10,7 +10,8 @@ public sealed class PatternEncoder<T> : IBoardObserver<T> where T : IBoardState<
     private const int Area = BoardSize * BoardSize;
     private const int DirectionCount = 4;
 
-    private readonly int[] _cache = new int[Area * DirectionCount];
+    private const int EmptyVal = 9841;
+    private readonly int[] _cache = Enumerable.Repeat(EmptyVal, Area * DirectionCount).ToArray();
 
     private static readonly int[] Pow3 =
     {
@@ -26,26 +27,28 @@ public sealed class PatternEncoder<T> : IBoardObserver<T> where T : IBoardState<
         => _cache[ToIndex(centre.X, centre.Y, dir)];
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Encode(T board, BoardPoint centre, Direction dir, Player centreVal)
+    public int Encode(T _, BoardPoint centre, Direction dir, Player centreVal)
     {
         var id = _cache[ToIndex(centre.X, centre.Y, dir)];
-        var want = centreVal.ToByte();
+        var want = (sbyte)centreVal + 1;
         var old = (id / Pow3[4]) % 3;
 
-        return old == want ? id : id + (want - old) * Pow3[4];
+        return id + (want - old) * Pow3[4];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void OnMoveApplied(T _, Move move) => Apply(move.Point, move.Player.ToByte());
+    public void OnMoveApplied(T _, Move move) => Apply(move.Point, move.Player);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void OnMoveUndone(T _, Move move) => Apply(move.Point, 0);
+    public void OnMoveUndone(T _, Move move) => Apply(move.Point, Player.None);
 
-    public void OnReset(T _) => Array.Clear(_cache);
+    public void OnReset(T _) => Array.Fill(_cache, EmptyVal);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void Apply(BoardPoint p, int newDigit)
+    private void Apply(BoardPoint p, Player pl)
     {
+        var newDigit = (sbyte)pl + 1;
+
         for (var d = 0; d < DirectionCount; ++d)
         {
             var (dx, dy) = ((Direction)d).ToDelta();
@@ -62,7 +65,6 @@ public sealed class PatternEncoder<T> : IBoardObserver<T> where T : IBoardState<
                 var pow = Pow3[digitIdx];
 
                 var oldDigit = (id / pow) % 3;
-                if (oldDigit == newDigit) continue;
 
                 id += (newDigit - oldDigit) * pow;
             }

@@ -56,33 +56,27 @@ public static class PatternTable
     {
         for (var i = 0; i < TupleSize; ++i)
         {
-            target[i] = (id % 3) switch
-            {
-                0 => Player.None,
-                1 => Player.X,
-                _ => Player.O,
-            };
+            target[i] = (Player)(id % 3 - 1);
             id /= 3;
         }
     }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Encode(IReadOnlyBoardState board, BoardPoint centre, Direction dir, Player centreVal)
-    {
-        var id = 0;
-        var (dx, dy) = dir.ToDelta();
-        for (var k = -4; k <= 4; ++k)
-        {
-            var cell = k == 0
-                ? centreVal
-                // Not using Add here leads to speedup
-                : board[centre.X + k * dx, centre.Y + k * dy];
-
-            id = id * 3 + cell.ToByte();
-        }
-
-        return id;
-    }
+    //
+    // [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    // public static int Encode(IReadOnlyBoardState board, BoardPoint centre, Direction dir, Player centreVal)
+    // {
+    //     var (dx, dy) = dir.ToDelta();
+    //     var id = 0;
+    //
+    //     for (var k = -4; k <= 4; ++k)
+    //     {
+    //         var cell = k == 0 ? centreVal : board[centre.X + k * dx, centre.Y + k * dy];
+    //
+    //         var digit = (sbyte)cell + 1;
+    //         id = id * 3 + digit;
+    //     }
+    //
+    //     return id;
+    // }
 
     private static ThreatClass Analyse(ReadOnlySpan<Player> c, Player pl)
     {
