@@ -47,9 +47,9 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
      * ----------------------------------------------------------------*/
     private double Pvs(TBoard b, int depth, double alpha, double beta, Player side)
     {
-        if (ctx.Cancel.IsCancellationRequested) return 0;
+        if (ctx.Cancel.IsCancellationRequested) return double.NegativeInfinity;
 
-        ctx.Stats.Nodes++;
+        UpdateStats(b);
 
         /* -------- transposition probe --------------------------------*/
         if (ctx.Tt.TryGet(b.Hash, out var hit) && hit.Depth >= depth)
@@ -121,12 +121,11 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
         return bestVal;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private double Quiescence(TBoard b, double alpha, double beta, Player side, int qDepth)
     {
-        if (ctx.Cancel.IsCancellationRequested) return 0;
+        if (ctx.Cancel.IsCancellationRequested) return double.NegativeInfinity;
 
-        ctx.Stats.Nodes++;
+        UpdateStats(b);
 
         var standPat = EvaluateBoard(b, side);
 
@@ -168,6 +167,14 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
         }
 
         return bestVal;
+    }
+
+    private void UpdateStats(TBoard b)
+    {
+        ctx.Stats.Nodes++;
+
+        var depth = b.Ply - ctx.Root.Ply;
+        if (depth > ctx.Stats.SelDepthReached) ctx.Stats.SelDepthReached = depth;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

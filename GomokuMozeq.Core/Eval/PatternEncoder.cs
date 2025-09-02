@@ -35,8 +35,10 @@ public sealed class PatternEncoder<T> : IBoardObserver<T> where T : IBoardState<
         return old == want ? id : id + (want - old) * Pow3[4];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnMoveApplied(T _, Move move) => Apply(move.Point, move.Player.ToByte());
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnMoveUndone(T _, Move move) => Apply(move.Point, 0);
 
     public void OnReset(T _) => Array.Clear(_cache);

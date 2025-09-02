@@ -35,7 +35,7 @@ public sealed class SearchParameters
         {
             MaxDepth = 9,
             Breadth = 10,
-            QuiescenceDepth = 0,
+            QuiescenceDepth = 3,
             TimeLimit = TimeSpan.FromSeconds(10)
         },
         _ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, null)
