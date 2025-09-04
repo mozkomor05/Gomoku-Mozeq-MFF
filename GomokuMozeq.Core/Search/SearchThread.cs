@@ -4,14 +4,15 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Search;
 
-internal sealed class SearchThread<TBoard>(
+internal sealed class SearchThread<TBoard, TEval>(
     int threadId,
     TBoard root,
     Player side,
     SearchParameters parameters,
-    IIncrementalEvaluator<TBoard> eval,
+    TEval eval,
     TranspositionTable tt)
     where TBoard : IAiScannableBoard<TBoard>
+    where TEval : IIncrementalEvaluator<TBoard>
 {
     public Move? BestMove { get; private set; }
     public double BestScore { get; private set; }
@@ -37,13 +38,13 @@ internal sealed class SearchThread<TBoard>(
              depth++)
         {
             var iterSw = Stopwatch.StartNew();
-            var ctx = new SearchContext<TBoard>(root, side, parameters, eval, tt, _cancellationToken);
+            var ctx = new SearchContext<TBoard, TEval>(root, side, parameters, eval, tt, _cancellationToken);
 
             // Copy statistics from previous iteration
             ctx.Stats.Nodes = Statistics.Nodes;
             ctx.Stats.SelDepthReached = Statistics.SelDepthReached;
 
-            var rootSearcher = new RootSearcher<TBoard>(ctx, depth);
+            var rootSearcher = new RootSearcher<TBoard, TEval>(ctx, depth);
             var move = rootSearcher.Search(out var score);
 
             if (_cancellationToken.IsCancellationRequested)

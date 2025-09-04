@@ -1,12 +1,12 @@
 using GomokuMozeq.Core.Eval;
 using GomokuMozeq.Core.Models;
 using System.Diagnostics;
-using System.Threading;
 
 namespace GomokuMozeq.Core.Search;
 
-public sealed class IterativeParallelPvs<TBoard>(IIncrementalEvaluator<TBoard> eval)
-    : IAiEngine<TBoard> where TBoard : IAiScannableBoard<TBoard>
+public sealed class IterativeParallelPvs<TBoard, TEval>(TEval eval) : IAiEngine<TBoard>
+    where TBoard : IAiScannableBoard<TBoard>
+    where TEval : IParallelEvaluator<TEval, TBoard>, IIncrementalEvaluator<TBoard>
 {
     private const int TtSizeMb = 256;
     private readonly TranspositionTable _tt = new(TtSizeMb);
@@ -48,13 +48,13 @@ public sealed class IterativeParallelPvs<TBoard>(IIncrementalEvaluator<TBoard> e
         int threadCount)
     {
         var totalSw = Stopwatch.StartNew();
-        var threads = new SearchThread<TBoard>[threadCount];
+        var threads = new SearchThread<TBoard, TEval>[threadCount];
         var tasks = new Task[threadCount];
 
         for (var i = 0; i < threadCount; i++)
         {
             var threadEval = i == 0 ? eval : eval.Clone();
-            threads[i] = new SearchThread<TBoard>(i, root, side, parameters, threadEval, _tt);
+            threads[i] = new SearchThread<TBoard, TEval>(i, root, side, parameters, threadEval, _tt);
         }
 
         if (progress != null)

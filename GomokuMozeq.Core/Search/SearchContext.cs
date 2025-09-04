@@ -3,18 +3,20 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Search;
 
-internal sealed class SearchContext<T>(
-    T root,
+internal sealed class SearchContext<TBoard, TEval>(
+    TBoard root,
     Player side,
     SearchParameters par,
-    IIncrementalEvaluator<T> eval,
+    TEval eval,
     TranspositionTable tt,
-    CancellationToken tok) where T : IAiScannableBoard<T>
+    CancellationToken tok)
+    where TBoard : IAiScannableBoard<TBoard>
+    where TEval : IIncrementalEvaluator<TBoard>
 {
-    public T Root { get; } = root;
+    public TBoard Root { get; } = root;
     public Player RootSide { get; } = side;
     public SearchParameters Par { get; } = par;
-    public IIncrementalEvaluator<T> Eval { get; } = eval;
+    public TEval Eval { get; } = eval;
     public TranspositionTable Tt { get; } = tt;
     public CancellationToken Cancel { get; } = tok;
 

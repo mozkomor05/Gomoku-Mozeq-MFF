@@ -10,7 +10,7 @@ internal static class Program
     private static async Task Main()
     {
         var eval = new PatternBoardEvaluator<FixedArrayBoard>();
-        var engine = new IterativeParallelPvs<FixedArrayBoard>(eval);
+        var engine = new IterativeParallelPvs<FixedArrayBoard, PatternBoardEvaluator<FixedArrayBoard>>(eval);
 
         var playerX = new HumanPlayer<FixedArrayBoard>(Player.X);
         var playerO = new AiPlayer<FixedArrayBoard>(Player.O, engine, AiDifficulty.Hard);

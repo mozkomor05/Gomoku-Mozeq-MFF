@@ -1,12 +1,12 @@
-using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using GomokuMozeq.Core.Eval;
 using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Search;
 
-internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalDepth)
+internal sealed class RootSearcher<TBoard, TEval>(SearchContext<TBoard, TEval> ctx, int totalDepth)
     where TBoard : IAiScannableBoard<TBoard>
+    where TEval : IIncrementalEvaluator<TBoard>
 {
     public Move? Search(out double bestScore)
     {

@@ -16,7 +16,7 @@ public sealed class AiEngineTests
     )
     {
         var eval = new PatternBoardEvaluator<FixedArrayBoard>();
-        var ai = new IterativeParallelPvs<FixedArrayBoard>(eval);
+        var ai = new IterativeParallelPvs<FixedArrayBoard, PatternBoardEvaluator<FixedArrayBoard>>(eval);
 
         var b = new FixedArrayBoard();
         foreach (var (x, y) in moves)

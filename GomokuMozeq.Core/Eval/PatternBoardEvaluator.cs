@@ -3,65 +3,67 @@ using GomokuMozeq.Core.Models;
 
 namespace GomokuMozeq.Core.Eval;
 
-public sealed class PatternBoardEvaluator<T> : IIncrementalEvaluator<T> where T : IAiScannableBoard<T>
+public sealed class PatternBoardEvaluator<TBoard> : IIncrementalEvaluator<TBoard>,
+    IParallelEvaluator<PatternBoardEvaluator<TBoard>, TBoard>
+    where TBoard : IAiScannableBoard<TBoard>
 {
-    private readonly PatternEncoder<T> _encoder = new();
-    private readonly BoardEvaluator<T> _boardEvaluator;
-    private readonly MoveGenerator<T> _moveGenerator;
+    private readonly PatternEncoder<TBoard> _encoder = new();
+    private readonly BoardEvaluator<TBoard> _boardEvaluator;
+    private readonly MoveGenerator<TBoard> _moveGenerator;
 
     public PatternBoardEvaluator()
     {
-        _boardEvaluator = new BoardEvaluator<T>(_encoder);
-        _moveGenerator = new MoveGenerator<T>(_encoder);
+        _boardEvaluator = new BoardEvaluator<TBoard>(_encoder);
+        _moveGenerator = new MoveGenerator<TBoard>(_encoder);
     }
 
-    private PatternBoardEvaluator(PatternEncoder<T> encoder, double startScore)
+    private PatternBoardEvaluator(PatternEncoder<TBoard> encoder, double startScore)
     {
         _encoder = encoder;
-        _boardEvaluator = new BoardEvaluator<T>(_encoder, startScore);
-        _moveGenerator = new MoveGenerator<T>(_encoder);
+        _boardEvaluator = new BoardEvaluator<TBoard>(_encoder, startScore);
+        _moveGenerator = new MoveGenerator<TBoard>(_encoder);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Evaluate(T board) => _boardEvaluator.Score;
+    public double Evaluate(TBoard board) => _boardEvaluator.Score;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsTerminal(T board) => _boardEvaluator.WinDetected;
+    public bool IsTerminal(TBoard board) => _boardEvaluator.WinDetected;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GenerateMoves(T board, Player player, Move? hashMove, Span<Move> dst, int maxMoves)
+    public int GenerateMoves(TBoard board, Player player, Move? hashMove, Span<Move> dst, int maxMoves)
     {
         return _moveGenerator.GenerateMoves(board, player, hashMove, dst, maxMoves);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GenerateForcingMoves(T board, Player player, Span<Move> destination, int maxMoves)
+    public int GenerateForcingMoves(TBoard board, Player player, Span<Move> destination, int maxMoves)
     {
         return _moveGenerator.GenerateForcingMoves(board, player, destination, maxMoves);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void OnMoveApplied(T board, Move move)
+    public void OnMoveApplied(TBoard board, Move move)
     {
         _encoder.OnMoveApplied(board, move);
         _boardEvaluator.OnMoveApplied(board, move);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void OnMoveUndone(T board, Move move)
+    public void OnMoveUndone(TBoard board, Move move)
     {
         _encoder.OnMoveUndone(board, move);
         _boardEvaluator.OnMoveUndone(board, move);
     }
 
-    public void OnReset(T board)
+    public void OnReset(TBoard board)
     {
         _encoder.OnReset(board);
         _boardEvaluator.OnReset(board);
     }
 
-    public IIncrementalEvaluator<T> Clone()
+    public PatternBoardEvaluator<TBoard> Clone()
     {
-        return new PatternBoardEvaluator<T>(_encoder.Clone(), _boardEvaluator.Score);
+        return new PatternBoardEvaluator<TBoard>(_encoder.Clone(), _boardEvaluator.Score);
     }
 }
