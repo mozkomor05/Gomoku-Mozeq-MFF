@@ -13,8 +13,9 @@ internal sealed class RootSearcher<TBoard, TEval>(SearchContext<TBoard, TEval> c
         bestScore = double.NegativeInfinity;
         Move? bestMove = null;
 
+        var board = ctx.Root.Clone();
         var moves = new Move[ctx.Par.Breadth * 2];
-        var moveCount = ctx.Eval.GenerateMoves(ctx.Root, ctx.RootSide, null, moves, ctx.Par.Breadth * 2);
+        var moveCount = ctx.Eval.GenerateMoves(board, ctx.RootSide, null, moves, ctx.Par.Breadth * 2);
 
         if (moveCount == 0) return null;
 
@@ -24,7 +25,6 @@ internal sealed class RootSearcher<TBoard, TEval>(SearchContext<TBoard, TEval> c
         {
             var mv = moves[i];
             if (ctx.Cancel.IsCancellationRequested) return null;
-            var board = ctx.Root.Clone();
             board.Move(mv);
             ctx.Eval.OnMoveApplied(board, mv);
 
