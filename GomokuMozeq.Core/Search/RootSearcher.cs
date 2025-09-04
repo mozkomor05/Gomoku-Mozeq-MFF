@@ -127,6 +127,18 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
 
         UpdateStats(b);
 
+        if (ctx.Tt.TryGet(b.Hash, out var hit))
+        {
+            switch (hit.Flag)
+            {
+                case TTEntryType.Exact: return hit.Score;
+                case TTEntryType.LowerBound: alpha = Math.Max(alpha, hit.Score); break;
+                case TTEntryType.UpperBound: beta = Math.Min(beta, hit.Score); break;
+            }
+
+            if (alpha >= beta) return hit.Score;
+        }
+
         var standPat = EvaluateBoard(b, side);
 
         if (ctx.Eval.IsTerminal(b)) return standPat;
@@ -141,6 +153,8 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
         if (moveCount == 0) return standPat;
 
         var bestVal = standPat;
+        var alphaOrig = alpha;
+        Move bestMove = default;
 
         for (var i = 0; i < moveCount; i++)
         {
@@ -158,6 +172,7 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
             if (score > bestVal)
             {
                 bestVal = score;
+                bestMove = mv;
                 if (score > alpha)
                 {
                     alpha = score;
@@ -165,6 +180,12 @@ internal sealed class RootSearcher<TBoard>(SearchContext<TBoard> ctx, int totalD
                 }
             }
         }
+
+        var flag = bestVal <= alphaOrig ? TTEntryType.UpperBound
+            : bestVal >= beta ? TTEntryType.LowerBound
+            : TTEntryType.Exact;
+
+        ctx.Tt.Store(b.Hash, 0, bestVal, flag, bestMove);
 
         return bestVal;
     }

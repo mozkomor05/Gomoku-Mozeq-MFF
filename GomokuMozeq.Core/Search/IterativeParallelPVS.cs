@@ -32,45 +32,126 @@ public sealed class IterativeParallelPvs<TBoard>(IIncrementalEvaluator<TBoard> e
                 using var timeoutCts = new CancellationTokenSource(parameters.TimeLimit);
                 using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(token, timeoutCts.Token);
 
-                var ctx = new SearchContext<TBoard>(root, side, parameters, eval, _tt, linkedCts.Token);
+                var threadCount = Math.Max(1, Math.Min(parameters.MaxThreads, Environment.ProcessorCount));
 
-                Move? lastCompletedBest = null;
-                var totalSw = Stopwatch.StartNew();
+                return RunParallelSearch(root, side, parameters, linkedCts.Token, progress, threadCount);
+            }, token)
+            .ConfigureAwait(false); // don't resume on UI thread
+    }
 
-                for (var depth = 1; depth <= parameters.MaxDepth && !timeoutCts.IsCancellationRequested; depth++)
+    private SearchResult RunParallelSearch(
+        TBoard root,
+        Player side,
+        SearchParameters parameters,
+        CancellationToken cancellationToken,
+        IProgress<SearchProgress>? progress,
+        int threadCount)
+    {
+        var totalSw = Stopwatch.StartNew();
+        var threads = new SearchThread<TBoard>[threadCount];
+        var tasks = new Task[threadCount];
+
+        for (var i = 0; i < threadCount; i++)
+        {
+            var threadEval = i == 0 ? eval : eval.Clone();
+            threads[i] = new SearchThread<TBoard>(i, root, side, parameters, threadEval, _tt);
+        }
+
+        if (progress != null)
+        {
+            Task.Run(async () =>
+            {
+                while (!cancellationToken.IsCancellationRequested)
                 {
-                    var iterSw = Stopwatch.StartNew();
-                    var rootSearcher = new RootSearcher<TBoard>(ctx, depth);
+                    await Task.Delay(100, cancellationToken);
 
-                    var mv = rootSearcher.Search(out var bestScore);
-                    token.ThrowIfCancellationRequested();
-
-                    if (mv != null)
+                    var mainThread = threads[0];
+                    if (mainThread.BestMove != null)
                     {
-                        lastCompletedBest = mv;
-
-                        ctx.Stats.DepthReached = depth;
-                        ctx.Stats.LastIterMs = iterSw.Elapsed.TotalMilliseconds;
+                        progress.Report(new SearchProgress(
+                            mainThread.Statistics.DepthReached,
+                            mainThread.Statistics.SelDepthReached,
+                            mainThread.Statistics.LastIterMs,
+                            mainThread.Statistics.Nodes,
+                            mainThread.BestMove));
                     }
+                }
+            }, cancellationToken);
+        }
 
-                    progress?.Report(new SearchProgress(depth,
-                        ctx.Stats.SelDepthReached,
-                        ctx.Stats.LastIterMs,
-                        ctx.Stats.Nodes,
-                        mv));
+        // Start helper threads in background
+        for (var i = 1; i < threadCount; i++)
+        {
+            var thread = threads[i];
+            tasks[i] = Task.Run(() => thread.RunSearch(cancellationToken), cancellationToken);
+        }
 
-                    // Early stop if a winning score is already proven
-                    if (bestScore >= BoardEvaluation.SufficientWinScore)
-                        break;
+        // Main thread search
+        threads[0].RunSearch(cancellationToken);
+        tasks[0] = Task.CompletedTask;
+
+        // Wait for all threads to complete or be cancelled
+        try
+        {
+            Task.WaitAll(tasks, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        var validThreads = threads.Where(t => t.BestMove != null).ToList();
+
+        if (validThreads.Count == 0)
+            return new SearchResult(null, new SearchStatistics());
+
+        var minScore = validThreads.Min(t => t.BestScore);
+        var maxScore = validThreads.Max(t => t.BestScore);
+        var scoreMargin = (maxScore - minScore) * 0.1; // 10% margin for voting
+
+        var moveVotes = new Dictionary<Move, int>();
+        var moveDepths = new Dictionary<Move, int>();
+        var moveScores = new Dictionary<Move, double>();
+
+        foreach (var thread in validThreads)
+        {
+            var move = thread.BestMove!.Value;
+            var score = thread.BestScore;
+            var depth = thread.Statistics.DepthReached;
+
+            if (score >= maxScore - scoreMargin)
+            {
+                if (moveVotes.TryAdd(move, 0))
+                {
+                    moveDepths[move] = 0;
+                    moveScores[move] = double.NegativeInfinity;
                 }
 
-                token.ThrowIfCancellationRequested();
+                moveVotes[move]++;
+                moveDepths[move] = Math.Max(moveDepths[move], depth);
+                moveScores[move] = Math.Max(moveScores[move], score);
+            }
+        }
 
-                ctx.Stats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
+        var winner = moveVotes
+            .OrderByDescending(kv => kv.Value)
+            .ThenByDescending(kv => moveDepths[kv.Key])
+            .ThenByDescending(kv => moveScores[kv.Key])
+            .First()
+            .Key;
 
-                return new SearchResult(lastCompletedBest, ctx.Stats);
-            }, token)
-            .ConfigureAwait(false); // don’t resume on UI thread
+        // Aggregate statistics
+        var combinedStats = new SearchStatistics();
+        foreach (var thread in threads)
+        {
+            combinedStats.Nodes += thread.Statistics.Nodes;
+            combinedStats.DepthReached = Math.Max(combinedStats.DepthReached, thread.Statistics.DepthReached);
+            combinedStats.SelDepthReached = Math.Max(combinedStats.SelDepthReached, thread.Statistics.SelDepthReached);
+        }
+
+        combinedStats.TotalTimeMs = totalSw.Elapsed.TotalMilliseconds;
+        combinedStats.LastIterMs = threads[0].Statistics.LastIterMs;
+
+        return new SearchResult(winner, combinedStats);
     }
 
     public void OnMoveApplied(TBoard board, Move move)

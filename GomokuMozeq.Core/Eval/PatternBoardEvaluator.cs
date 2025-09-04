@@ -15,6 +15,13 @@ public sealed class PatternBoardEvaluator<T> : IIncrementalEvaluator<T> where T 
         _moveGenerator = new MoveGenerator<T>(_encoder);
     }
 
+    private PatternBoardEvaluator(PatternEncoder<T> encoder, double startScore)
+    {
+        _encoder = encoder;
+        _boardEvaluator = new BoardEvaluator<T>(_encoder, startScore);
+        _moveGenerator = new MoveGenerator<T>(_encoder);
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double Evaluate(T board) => _boardEvaluator.Score;
 
@@ -51,5 +58,10 @@ public sealed class PatternBoardEvaluator<T> : IIncrementalEvaluator<T> where T 
     {
         _encoder.OnReset(board);
         _boardEvaluator.OnReset(board);
+    }
+
+    public IIncrementalEvaluator<T> Clone()
+    {
+        return new PatternBoardEvaluator<T>(_encoder.Clone(), _boardEvaluator.Score);
     }
 }

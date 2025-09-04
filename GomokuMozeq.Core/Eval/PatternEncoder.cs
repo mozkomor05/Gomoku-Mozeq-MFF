@@ -70,4 +70,11 @@ public sealed class PatternEncoder<T> : IBoardObserver<T> where T : IBoardState<
             }
         }
     }
+
+    public PatternEncoder<T> Clone()
+    {
+        var clone = new PatternEncoder<T>();
+        Array.Copy(_cache, clone._cache, _cache.Length);
+        return clone;
+    }
 }

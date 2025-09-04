@@ -5,7 +5,7 @@ public sealed class SearchParameters
     public int MaxDepth { get; init; } = 6;
     public int Breadth { get; init; } = 10;
     public int QuiescenceDepth { get; init; } = 10;
-    public int MaxThreads { get; init; } = 1;
+    public int MaxThreads { get; init; } = Environment.ProcessorCount;
     public TimeSpan TimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 
     public static SearchParameters FromDifficulty(AiDifficulty difficulty) => difficulty switch
@@ -29,6 +29,7 @@ public sealed class SearchParameters
             MaxDepth = 9,
             Breadth = 10,
             QuiescenceDepth = 3,
+            MaxThreads = 4,
             TimeLimit = TimeSpan.FromSeconds(10)
         },
         _ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, null)
